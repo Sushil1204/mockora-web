@@ -1,14 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import {
+  AdminFilterForm,
+  AdminPagination,
+  AdminTabs,
+} from "@/components/admin/admin-ui";
 import { ExpertReviewActions } from "@/components/admin/expert-review-actions";
 import { StatusBadge } from "@/components/status-badge";
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  PageHeader,
+  buttonClasses,
+} from "@/components/ui";
 import { fetchServerApi } from "@/lib/session";
 import type {
   AdminApplicationsResponse,
   VerificationStatus,
 } from "@/lib/types";
-import { cardClass, secondaryButtonClass } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Expert applications",
@@ -60,95 +74,58 @@ export default async function AdminExpertApplicationsPage({
   );
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta-600">
-            Administration
-          </p>
-          <h1 className="mt-2 text-page font-semibold tracking-tight text-foreground">
-            Expert applications
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Approving an application verifies the expert and publishes their
-            profile. Every decision is attributed to your administrator account.
-          </p>
-        </div>
-        <Link href="/workspace/admin" className={secondaryButtonClass}>
-          Back to overview
-        </Link>
-      </div>
-
-      <form
-        method="get"
-        className="mb-5 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-end"
-      >
-        <input type="hidden" name="status" value={status} />
-        <div className="flex-1">
-          <label
-            htmlFor="expert-q"
-            className="mb-1 block text-xs font-medium text-muted"
-          >
-            Search by name, email, or headline
-          </label>
-          <input
-            id="expert-q"
-            name="q"
-            defaultValue={q}
-            className="w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
-          />
-        </div>
-        <button type="submit" className={secondaryButtonClass}>
-          Search
-        </button>
-      </form>
-
-      <nav
-        aria-label="Application status"
-        className="mb-6 flex flex-wrap gap-2"
-      >
-        {tabs.map((tab) => (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="People"
+        title="Expert applications"
+        description="Approving an application verifies the expert and publishes their profile. Every decision is attributed to your administrator account."
+        actions={
           <Link
-            key={tab.value}
-            href={buildHref(tab.value, 1, q)}
-            aria-current={tab.value === status ? "page" : undefined}
-            className={
-              tab.value === status
-                ? "rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-semibold text-white"
-                : "rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-            }
+            href="/workspace/admin"
+            className={buttonClasses({ variant: "secondary" })}
           >
-            {tab.label}
-            {tab.value === status && response
-              ? ` (${response.pagination.total})`
-              : ""}
+            Back to overview
           </Link>
-        ))}
-      </nav>
+        }
+      />
+
+      <AdminFilterForm hidden={{ status }}>
+        <Field
+          id="expert-q"
+          label="Search by name, email, or headline"
+          className="flex-1"
+        >
+          <Input name="q" defaultValue={q} />
+        </Field>
+      </AdminFilterForm>
+
+      <AdminTabs
+        label="Application status"
+        tabs={tabs.map((tab) => ({
+          label: tab.label,
+          href: buildHref(tab.value, 1, q),
+          active: tab.value === status,
+          count:
+            tab.value === status && response
+              ? response.pagination.total
+              : undefined,
+        }))}
+      />
 
       {!response ? (
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold text-foreground">
-            We could not load applications
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            Check that the API is running, then refresh this page.
-          </p>
-        </section>
+        <ErrorState
+          title="We could not load applications"
+          description="Check that the API is running, then refresh this page."
+        />
       ) : response.applications.length === 0 ? (
-        <section className={`${cardClass} text-center`}>
-          <h2 className="text-lg font-semibold text-foreground">
-            Nothing here right now
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            No expert applications match this status. New submissions appear
-            here automatically.
-          </p>
-        </section>
+        <EmptyState
+          title="Nothing here right now"
+          description="No expert applications match this status. New submissions appear here automatically."
+        />
       ) : (
         <div className="space-y-5">
           {response.applications.map((application) => (
-            <article key={application.id} className={cardClass}>
+            <Card key={application.id} className="p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-foreground">
@@ -169,7 +146,7 @@ export default async function AdminExpertApplicationsPage({
 
               <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-muted">
+                  <dt className="text-overline font-semibold uppercase text-muted">
                     Current role
                   </dt>
                   <dd className="mt-1 text-foreground">
@@ -180,7 +157,7 @@ export default async function AdminExpertApplicationsPage({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-muted">
+                  <dt className="text-overline font-semibold uppercase text-muted">
                     Experience
                   </dt>
                   <dd className="mt-1 text-foreground">
@@ -188,7 +165,7 @@ export default async function AdminExpertApplicationsPage({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-muted">
+                  <dt className="text-overline font-semibold uppercase text-muted">
                     Location
                   </dt>
                   <dd className="mt-1 text-foreground">
@@ -197,7 +174,7 @@ export default async function AdminExpertApplicationsPage({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-muted">
+                  <dt className="text-overline font-semibold uppercase text-muted">
                     Languages
                   </dt>
                   <dd className="mt-1 text-foreground">
@@ -212,7 +189,7 @@ export default async function AdminExpertApplicationsPage({
                     href={application.linkedinUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-primary-700 hover:underline"
+                    className="inline-flex min-h-11 items-center font-medium text-primary-700 hover:underline"
                   >
                     View LinkedIn profile
                   </a>
@@ -227,26 +204,20 @@ export default async function AdminExpertApplicationsPage({
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {application.industries.map((industry) => (
-                  <span
-                    key={industry.id}
-                    className="rounded-full border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700"
-                  >
+                  <Badge key={industry.id} variant="brand">
                     {industry.name}
-                  </span>
+                  </Badge>
                 ))}
                 {application.interviewTypes.map((type) => (
-                  <span
-                    key={type.id}
-                    className="rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted"
-                  >
+                  <Badge key={type.id} variant="neutral">
                     {type.name}
-                  </span>
+                  </Badge>
                 ))}
               </div>
 
               <div className="mt-4 grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-2">
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-muted">
+                  <p className="text-overline font-semibold uppercase text-muted">
                     Experience history
                   </p>
                   <ul className="mt-2 space-y-2">
@@ -267,7 +238,7 @@ export default async function AdminExpertApplicationsPage({
                   </ul>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-wide text-muted">
+                  <p className="text-overline font-semibold uppercase text-muted">
                     Capabilities
                   </p>
                   <p className="mt-2 text-foreground">
@@ -284,8 +255,8 @@ export default async function AdminExpertApplicationsPage({
               </div>
 
               {application.reviewNotes ? (
-                <div className="mt-4 rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                <div className="mt-4 rounded-control border border-border bg-surface-muted px-4 py-3 text-sm">
+                  <p className="text-overline font-semibold uppercase text-muted">
                     Latest review note
                   </p>
                   <p className="mt-1 text-foreground">
@@ -298,40 +269,15 @@ export default async function AdminExpertApplicationsPage({
                 applicationId={application.id}
                 status={application.verificationStatus}
               />
-            </article>
+            </Card>
           ))}
 
-          {response.pagination.totalPages > 1 ? (
-            <nav
-              aria-label="Application pages"
-              className="flex items-center justify-between gap-3 pt-2 text-sm"
-            >
-              {page > 1 ? (
-                <Link
-                  href={buildHref(status, page - 1, q)}
-                  className="font-medium text-primary-700 hover:underline"
-                >
-                  Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="text-muted">
-                Page {response.pagination.page} of{" "}
-                {response.pagination.totalPages}
-              </span>
-              {page < response.pagination.totalPages ? (
-                <Link
-                  href={buildHref(status, page + 1, q)}
-                  className="font-medium text-primary-700 hover:underline"
-                >
-                  Next
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          ) : null}
+          <AdminPagination
+            page={response.pagination.page}
+            totalPages={response.pagination.totalPages}
+            label="applications"
+            buildHref={(nextPage) => buildHref(status, nextPage, q)}
+          />
         </div>
       )}
     </div>

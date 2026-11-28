@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AdminFilterForm, AdminPagination } from "@/components/admin/admin-ui";
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  PageHeader,
+} from "@/components/ui";
 import { formatDateTime } from "@/lib/labels";
 import { fetchServerApi } from "@/lib/session";
 import type { AdminFeedbackResponse } from "@/lib/types";
-import { inputClass, secondaryButtonClass } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Feedback quality",
@@ -27,68 +35,55 @@ export default async function AdminFeedbackPage({
     `/admin/feedback?${query.toString()}`,
   );
 
+  function buildHref(nextPage: number) {
+    const next = new URLSearchParams({
+      ...(q ? { q } : {}),
+      page: String(nextPage),
+    });
+    return `/workspace/admin/feedback?${next.toString()}`;
+  }
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-page font-semibold tracking-tight text-foreground">
-          Feedback quality
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          Read-only inspection of expert reports and candidate reviews. No
-          moderation state is applied in this sprint.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Feedback quality"
+        description="Read-only inspection of expert reports and candidate reviews. No moderation state is applied in this sprint."
+      />
 
-      <form
-        method="get"
-        className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-end"
-      >
-        <div className="flex-1">
-          <label
-            htmlFor="feedback-q"
-            className="mb-1 block text-xs font-medium text-muted"
-          >
-            Search report text, expert, or candidate
-          </label>
-          <input
-            id="feedback-q"
-            name="q"
-            defaultValue={q}
-            className={inputClass}
-          />
-        </div>
-        <button type="submit" className={secondaryButtonClass}>
-          Search
-        </button>
-      </form>
+      <AdminFilterForm>
+        <Field
+          id="feedback-q"
+          label="Search report text, expert, or candidate"
+          className="flex-1"
+        >
+          <Input name="q" defaultValue={q} />
+        </Field>
+      </AdminFilterForm>
 
       {!response ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-error/20 bg-error-soft px-4 py-3 text-sm text-error"
-        >
-          Feedback reports could not be loaded.
-        </p>
+        <ErrorState
+          title="Feedback reports could not be loaded"
+          description="Refresh the page to try again."
+        />
       ) : response.reports.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center text-sm text-muted">
-          No feedback reports match these filters.
-        </div>
+        <EmptyState
+          title="No feedback reports match these filters"
+          description="Try a different search term."
+        />
       ) : (
         <div className="space-y-3">
           {response.reports.map((report) => (
-            <section
-              key={report.id}
-              className="rounded-xl border border-border bg-surface p-4"
-            >
+            <Card key={report.id} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Link
                     href={`/workspace/admin/feedback/${report.id}`}
-                    className="text-sm font-semibold text-foreground hover:text-primary-700"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground hover:text-primary-700"
                   >
                     {report.expert.name} → {report.candidate.name}
                   </Link>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="-mt-1 text-xs text-muted">
                     {formatDateTime(report.submittedAt)} ·{" "}
                     {report.booking.durationMinutes} min ·{" "}
                     {report.template.name} v{report.template.version}
@@ -108,41 +103,19 @@ export default async function AdminFeedbackPage({
               <p className="mt-3 line-clamp-2 text-sm text-muted">
                 {report.overallSummary}
               </p>
-            </section>
+            </Card>
           ))}
         </div>
       )}
 
-      {response && response.pagination.totalPages > 1 ? (
-        <div className="flex justify-between text-sm text-muted">
-          <span>
-            Page {response.pagination.page} of {response.pagination.totalPages}
-          </span>
-          <div className="flex gap-2">
-            {response.pagination.page > 1 ? (
-              <Link
-                href={`/workspace/admin/feedback?${new URLSearchParams({
-                  ...(q ? { q } : {}),
-                  page: String(page - 1),
-                }).toString()}`}
-                className="rounded-lg border border-border px-3 py-1.5 font-medium text-foreground"
-              >
-                Previous
-              </Link>
-            ) : null}
-            {response.pagination.page < response.pagination.totalPages ? (
-              <Link
-                href={`/workspace/admin/feedback?${new URLSearchParams({
-                  ...(q ? { q } : {}),
-                  page: String(page + 1),
-                }).toString()}`}
-                className="rounded-lg border border-border px-3 py-1.5 font-medium text-foreground"
-              >
-                Next
-              </Link>
-            ) : null}
-          </div>
-        </div>
+      {response ? (
+        <AdminPagination
+          page={response.pagination.page}
+          totalPages={response.pagination.totalPages}
+          total={response.pagination.total}
+          label="reports"
+          buildHref={buildHref}
+        />
       ) : null}
     </div>
   );
