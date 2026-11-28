@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, Button, Card, Field, Textarea } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { apiRequest } from "@/lib/api";
 import { errorMessage } from "@/lib/form-errors";
 import type { ReviewResponse } from "@/lib/types";
-import { inputClass, labelClass, primaryButtonClass } from "@/lib/ui";
 
 const ratingLabels: Record<number, string> = {
   1: "1 — Not helpful",
@@ -59,7 +60,7 @@ export function ReviewForm({ bookingId }: { bookingId: string }) {
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-border bg-surface-muted p-4 sm:p-5">
+    <Card className="mt-6 bg-surface-muted p-4 sm:p-5">
       <h2 className="text-lg font-semibold text-foreground">
         Review your expert
       </h2>
@@ -69,16 +70,19 @@ export function ReviewForm({ bookingId }: { bookingId: string }) {
       </p>
 
       <fieldset className="mt-4">
-        <legend className={labelClass}>Rating</legend>
+        <legend className="block text-sm font-medium text-foreground">
+          Rating
+        </legend>
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5].map((value) => (
             <label
               key={value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+              className={cn(
+                "cursor-pointer rounded-control border px-3 py-2 text-xs font-medium transition-colors focus-within:ring-2 focus-within:ring-primary-500",
                 rating === value
                   ? "border-primary-500 bg-primary-50 text-primary-700"
-                  : "border-border bg-surface text-muted hover:bg-surface-muted"
-              }`}
+                  : "border-border bg-surface text-muted hover:bg-surface-muted",
+              )}
             >
               <input
                 type="radio"
@@ -94,42 +98,37 @@ export function ReviewForm({ bookingId }: { bookingId: string }) {
         </div>
       </fieldset>
 
-      <div className="mt-4">
-        <label className={labelClass} htmlFor="review-comment">
-          Comment (optional)
-        </label>
-        <textarea
-          id="review-comment"
+      <Field id="review-comment" label="Comment (optional)" className="mt-4">
+        <Textarea
           value={comment}
           onChange={(event) => setComment(event.target.value)}
           rows={3}
           maxLength={1500}
-          className={inputClass}
           placeholder="What was useful about this interview?"
         />
-      </div>
+      </Field>
 
-      <button
+      <Button
         type="button"
         onClick={() => void submit()}
         disabled={submitting}
-        className={`${primaryButtonClass} mt-4`}
+        className="mt-4"
       >
         {submitting ? "Publishing…" : "Publish review"}
-      </button>
+      </Button>
 
       <div aria-live="polite">
         {error ? (
-          <p className="mt-3 rounded-lg border border-error/20 bg-error-soft px-3 py-2 text-sm text-error">
+          <Alert variant="danger" className="mt-3">
             {error}
-          </p>
+          </Alert>
         ) : null}
         {message ? (
-          <p className="mt-3 rounded-lg border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">
+          <Alert variant="success" className="mt-3">
             {message}
-          </p>
+          </Alert>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }

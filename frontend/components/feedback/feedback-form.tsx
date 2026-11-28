@@ -3,15 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, Button, Card, Field, Select, Textarea } from "@/components/ui";
 import { apiRequest } from "@/lib/api";
 import { errorMessage, fieldErrors } from "@/lib/form-errors";
 import type { FeedbackResponse, FeedbackTemplate } from "@/lib/types";
-import {
-  inputClass,
-  labelClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "@/lib/ui";
 
 const scoreLabels: Record<string, string> = {
   "1": "1 — Needs significant work",
@@ -116,7 +111,7 @@ export function FeedbackForm({
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-border bg-surface-muted p-4 sm:p-5">
+    <Card className="mt-6 bg-surface-muted p-4 sm:p-5">
       <h2 className="text-lg font-semibold text-foreground">
         Submit the feedback report
       </h2>
@@ -128,182 +123,144 @@ export function FeedbackForm({
 
       <div className="mt-5 space-y-5">
         {template.criteria.map((criterion) => (
-          <fieldset
-            key={criterion.id}
-            className="rounded-xl border border-border bg-surface p-4"
-          >
-            <legend className="px-1 text-sm font-semibold text-foreground">
-              {criterion.name}
-            </legend>
-            {criterion.description ? (
-              <p className="mt-1 text-xs leading-relaxed text-muted">
-                {criterion.description}
-              </p>
-            ) : null}
-
-            <div className="mt-3">
-              <label className={labelClass} htmlFor={`score-${criterion.id}`}>
-                Score
-              </label>
-              <select
-                id={`score-${criterion.id}`}
-                value={scores[criterion.id] ?? ""}
-                onChange={(event) =>
-                  setScores((current) => ({
-                    ...current,
-                    [criterion.id]: event.target.value,
-                  }))
-                }
-                className={inputClass}
-                aria-invalid={Boolean(errors[`criterion-${criterion.id}`])}
-              >
-                <option value="">Choose a score</option>
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <option key={value} value={String(value)}>
-                    {scoreLabels[String(value)]}
-                  </option>
-                ))}
-              </select>
-              {errors[`criterion-${criterion.id}`] ? (
-                <p className="mt-1 text-xs text-error">
-                  {errors[`criterion-${criterion.id}`]}
+          <Card key={criterion.id} className="p-4">
+            <fieldset>
+              <legend className="px-1 text-sm font-semibold text-foreground">
+                {criterion.name}
+              </legend>
+              {criterion.description ? (
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  {criterion.description}
                 </p>
               ) : null}
-            </div>
 
-            <div className="mt-3">
-              <label
-                className={labelClass}
-                htmlFor={`evidence-${criterion.id}`}
+              <Field
+                id={`score-${criterion.id}`}
+                label="Score"
+                error={errors[`criterion-${criterion.id}`]}
+                className="mt-3"
               >
-                Evidence (optional)
-              </label>
-              <textarea
+                <Select
+                  value={scores[criterion.id] ?? ""}
+                  onChange={(event) =>
+                    setScores((current) => ({
+                      ...current,
+                      [criterion.id]: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Choose a score</option>
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <option key={value} value={String(value)}>
+                      {scoreLabels[String(value)]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field
                 id={`evidence-${criterion.id}`}
-                value={evidence[criterion.id] ?? ""}
-                onChange={(event) =>
-                  setEvidence((current) => ({
-                    ...current,
-                    [criterion.id]: event.target.value,
-                  }))
-                }
-                rows={2}
-                maxLength={1000}
-                className={inputClass}
-                placeholder="What did the candidate say or do that supports this score?"
-              />
-            </div>
-          </fieldset>
+                label="Evidence (optional)"
+                className="mt-3"
+              >
+                <Textarea
+                  value={evidence[criterion.id] ?? ""}
+                  onChange={(event) =>
+                    setEvidence((current) => ({
+                      ...current,
+                      [criterion.id]: event.target.value,
+                    }))
+                  }
+                  rows={2}
+                  maxLength={1000}
+                  placeholder="What did the candidate say or do that supports this score?"
+                />
+              </Field>
+            </fieldset>
+          </Card>
         ))}
 
-        <div>
-          <label className={labelClass} htmlFor="overall-summary">
-            Overall summary
-          </label>
-          <textarea
-            id="overall-summary"
+        <Field
+          id="overall-summary"
+          label="Overall summary"
+          error={errors.overallSummary}
+        >
+          <Textarea
             value={overallSummary}
             onChange={(event) => setOverallSummary(event.target.value)}
             rows={4}
             maxLength={4000}
-            className={inputClass}
             placeholder="Summarize the candidate's overall performance and readiness."
-            aria-invalid={Boolean(errors.overallSummary)}
           />
-          {errors.overallSummary ? (
-            <p className="mt-1 text-xs text-error">{errors.overallSummary}</p>
-          ) : null}
-        </div>
+        </Field>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label className={labelClass} htmlFor="strengths">
-              Strengths
-            </label>
-            <textarea
-              id="strengths"
+          <Field id="strengths" label="Strengths" error={errors.strengths}>
+            <Textarea
               value={strengths}
               onChange={(event) => setStrengths(event.target.value)}
               rows={4}
               maxLength={4000}
-              className={inputClass}
               placeholder="What did the candidate do well?"
-              aria-invalid={Boolean(errors.strengths)}
             />
-            {errors.strengths ? (
-              <p className="mt-1 text-xs text-error">{errors.strengths}</p>
-            ) : null}
-          </div>
+          </Field>
 
-          <div>
-            <label className={labelClass} htmlFor="improvement-areas">
-              Improvement areas
-            </label>
-            <textarea
-              id="improvement-areas"
+          <Field
+            id="improvement-areas"
+            label="Improvement areas"
+            error={errors.improvementAreas}
+          >
+            <Textarea
               value={improvementAreas}
               onChange={(event) => setImprovementAreas(event.target.value)}
               rows={4}
               maxLength={4000}
-              className={inputClass}
               placeholder="What should the candidate work on next?"
-              aria-invalid={Boolean(errors.improvementAreas)}
             />
-            {errors.improvementAreas ? (
-              <p className="mt-1 text-xs text-error">
-                {errors.improvementAreas}
-              </p>
-            ) : null}
-          </div>
+          </Field>
         </div>
 
-        <div>
-          <label className={labelClass} htmlFor="recommendations">
-            Recommendations (optional)
-          </label>
-          <textarea
-            id="recommendations"
+        <Field id="recommendations" label="Recommendations (optional)">
+          <Textarea
             value={recommendations}
             onChange={(event) => setRecommendations(event.target.value)}
             rows={3}
             maxLength={4000}
-            className={inputClass}
             placeholder="Suggest practice areas, resources, or next steps."
           />
-        </div>
+        </Field>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={() => void submit()}
           disabled={submitting}
-          className={primaryButtonClass}
         >
           {submitting ? "Submitting…" : "Submit feedback"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="secondary"
           onClick={reset}
           disabled={submitting}
-          className={secondaryButtonClass}
         >
           Discard changes
-        </button>
+        </Button>
       </div>
 
       <div aria-live="polite">
         {error ? (
-          <p className="mt-3 rounded-lg border border-error/20 bg-error-soft px-3 py-2 text-sm text-error">
+          <Alert variant="danger" className="mt-3">
             {error}
-          </p>
+          </Alert>
         ) : null}
         {message ? (
-          <p className="mt-3 rounded-lg border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">
+          <Alert variant="success" className="mt-3">
             {message}
-          </p>
+          </Alert>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }
