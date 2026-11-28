@@ -4,10 +4,16 @@ import { redirect } from "next/navigation";
 
 import { ExpertApplicationForm } from "@/components/expert/expert-application-form";
 import { StatusBadge } from "@/components/status-badge";
+import {
+  Alert,
+  Card,
+  ErrorState,
+  PageHeader,
+  buttonClasses,
+} from "@/components/ui";
 import { formatLongDate } from "@/lib/labels";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { ExpertApplication, Taxonomy } from "@/lib/types";
-import { cardClass, primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Expert application",
@@ -45,16 +51,11 @@ export default async function ExpertApplicationPage() {
       tabIndex={-1}
     >
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta-600">
-          Become an expert
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-          Share your experience. Coach the next generation.
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Every expert is reviewed by the Mockoraa team before candidates can
-          book them. Save a draft as you go, then submit when you are ready.
-        </p>
+        <PageHeader
+          eyebrow="Become an expert"
+          title="Share your experience. Coach the next generation."
+          description="Every expert is reviewed by the Mockoraa team before candidates can book them. Save a draft as you go, then submit when you are ready."
+        />
         {application ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <StatusBadge status={application.verificationStatus} />
@@ -66,17 +67,12 @@ export default async function ExpertApplicationPage() {
       </div>
 
       {!applicationResponse || !taxonomy ? (
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold text-foreground">
-            We could not load your application
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            Check that the API is running, then refresh this page. Nothing has
-            been lost.
-          </p>
-        </section>
+        <ErrorState
+          title="We could not load your application"
+          description="Check that the API is running, then refresh this page. Nothing has been lost."
+        />
       ) : isApproved ? (
-        <section className={cardClass}>
+        <Card className="p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-foreground">
             Your expert profile is approved.
           </h2>
@@ -86,19 +82,19 @@ export default async function ExpertApplicationPage() {
             from your expert workspace.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/workspace/expert/profile"
-              className={primaryButtonClass}
-            >
+            <Link href="/workspace/expert/profile" className={buttonClasses()}>
               Manage expert profile
             </Link>
-            <Link href="/workspace/expert" className={secondaryButtonClass}>
+            <Link
+              href="/workspace/expert"
+              className={buttonClasses({ variant: "secondary" })}
+            >
               Open expert workspace
             </Link>
           </div>
-        </section>
+        </Card>
       ) : isSuspended ? (
-        <section className={cardClass}>
+        <Card className="p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-foreground">
             This expert profile is suspended.
           </h2>
@@ -106,9 +102,9 @@ export default async function ExpertApplicationPage() {
             {application.reviewNotes ??
               "Contact support if you believe this was a mistake."}
           </p>
-        </section>
+        </Card>
       ) : isUnderReview ? (
-        <section className={cardClass}>
+        <Card className="p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-foreground">
             Your application is with our team.
           </h2>
@@ -117,23 +113,23 @@ export default async function ExpertApplicationPage() {
             and your expert workspace will unlock after approval. Editing is
             paused while the review is in progress.
           </p>
-          <Link href="/account" className={`${secondaryButtonClass} mt-6`}>
+          <Link
+            href="/account"
+            className={buttonClasses({
+              variant: "secondary",
+              className: "mt-6",
+            })}
+          >
             Back to account
           </Link>
-        </section>
+        </Card>
       ) : (
         <>
           {isRejected ? (
-            <div
-              role="status"
-              className="mb-6 rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-foreground"
-            >
-              <p className="font-semibold">Changes requested</p>
-              <p className="mt-1 text-muted">
-                {application?.reviewNotes ??
-                  "Update your details and submit again for review."}
-              </p>
-            </div>
+            <Alert variant="warning" title="Changes requested" className="mb-6">
+              {application?.reviewNotes ??
+                "Update your details and submit again for review."}
+            </Alert>
           ) : null}
 
           <ExpertApplicationForm
