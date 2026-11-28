@@ -1,8 +1,8 @@
 import Link from "next/link";
 
+import { Alert, Badge, Card, buttonClasses } from "@/components/ui";
 import { formatBookingDateTime } from "@/lib/labels";
 import type { InterviewState } from "@/lib/types";
-import { primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
 
 export function InterviewEntry({
   bookingId,
@@ -13,9 +13,9 @@ export function InterviewEntry({
 }) {
   if (!interview) {
     return (
-      <div className="mt-6 rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-muted">
+      <Alert variant="info" className="mt-6">
         We could not confirm interview access. Refresh the page to try again.
-      </div>
+      </Alert>
     );
   }
 
@@ -23,7 +23,7 @@ export function InterviewEntry({
   const joinCloses = formatBookingDateTime(interview.joinWindow.closesAt);
 
   return (
-    <section className="mt-6 rounded-xl border border-primary-200 bg-primary-50 p-5">
+    <Card className="mt-6 border-primary-200 bg-primary-50 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-primary-900">
@@ -34,9 +34,9 @@ export function InterviewEntry({
             expert on this booking can join.
           </p>
         </div>
-        <span className="rounded-full border border-primary-300 bg-surface px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary-700">
+        <Badge variant="brand" className="border-primary-300 bg-surface">
           Recording off
-        </span>
+        </Badge>
       </div>
 
       {interview.canJoin ? (
@@ -46,7 +46,7 @@ export function InterviewEntry({
           </p>
           <Link
             href={`/bookings/${bookingId}/interview`}
-            className={`${primaryButtonClass} mt-4`}
+            className={buttonClasses({ className: "mt-4" })}
           >
             Join interview room
           </Link>
@@ -59,7 +59,10 @@ export function InterviewEntry({
           {interview.unavailableReason === "NOT_OPEN" ? (
             <Link
               href={`/bookings/${bookingId}/interview`}
-              className={`${secondaryButtonClass} mt-4`}
+              className={buttonClasses({
+                variant: "secondary",
+                className: "mt-4",
+              })}
             >
               View room details
             </Link>
@@ -71,7 +74,7 @@ export function InterviewEntry({
         Join a few minutes early to check your microphone and camera. The join
         window is validated by the server.
       </p>
-    </section>
+    </Card>
   );
 }
 

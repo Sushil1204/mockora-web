@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { InterviewRoom } from "@/components/interviews/interview-room";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { BookingResponse, InterviewStateResponse } from "@/lib/types";
-import { secondaryButtonClass } from "@/lib/ui";
+import { buttonClasses } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Interview room",
@@ -76,7 +76,10 @@ export default async function InterviewRoomPage({
       />
 
       <div className="mt-6">
-        <Link href={`/bookings/${booking.id}`} className={secondaryButtonClass}>
+        <Link
+          href={`/bookings/${booking.id}`}
+          className={buttonClasses({ variant: "secondary" })}
+        >
           Return to booking details
         </Link>
       </div>

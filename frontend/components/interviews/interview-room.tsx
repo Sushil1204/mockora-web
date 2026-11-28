@@ -13,7 +13,7 @@ import type {
   InterviewTokenResponse,
   PublicUser,
 } from "@/lib/types";
-import { primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
+import { buttonClasses } from "@/components/ui";
 
 import type { StreamRoomConnection } from "./stream-room";
 
@@ -304,7 +304,7 @@ function RoomGate({
         <button
           type="button"
           onClick={onRefresh}
-          className={`${primaryButtonClass} mt-5`}
+          className={buttonClasses({ className: "mt-5" })}
         >
           Refresh access
         </button>
@@ -324,7 +324,11 @@ function RoomGate({
         <button
           type="button"
           onClick={onRefresh}
-          className={`${secondaryButtonClass} mt-5 h-10 border-stone-600 bg-stone-800 text-white hover:bg-stone-700`}
+          className={buttonClasses({
+            variant: "secondary",
+            className:
+              "mt-5 border-stone-600 bg-stone-800 text-white hover:border-stone-500 hover:bg-stone-700",
+          })}
         >
           Refresh access
         </button>
@@ -356,13 +360,17 @@ function RoomGate({
           {joinError ?? "Check your connection and try again."}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={onJoin} className={primaryButtonClass}>
+          <button type="button" onClick={onJoin} className={buttonClasses()}>
             Try again
           </button>
           <button
             type="button"
             onClick={onRefresh}
-            className={`${secondaryButtonClass} border-stone-600 bg-stone-800 text-white hover:bg-stone-700`}
+            className={buttonClasses({
+              variant: "secondary",
+              className:
+                "border-stone-600 bg-stone-800 text-white hover:border-stone-500 hover:bg-stone-700",
+            })}
           >
             Refresh access
           </button>
@@ -383,7 +391,7 @@ function RoomGate({
         <button
           type="button"
           onClick={onJoin}
-          className={`${primaryButtonClass} mt-5`}
+          className={buttonClasses({ className: "mt-5" })}
         >
           Rejoin interview
         </button>
@@ -407,7 +415,7 @@ function RoomGate({
       <button
         type="button"
         onClick={onJoin}
-        className={`${primaryButtonClass} mt-5`}
+        className={buttonClasses({ className: "mt-5" })}
       >
         Join with microphone and camera
       </button>

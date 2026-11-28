@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, Badge, Button, Card } from "@/components/ui";
 import { ApiError, apiRequest } from "@/lib/api";
 import type { Payment, PaymentResponse } from "@/lib/types";
-import { primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
 
 type Stage = "idle" | "creating" | "checkout" | "submitting" | "failed";
 
@@ -100,12 +100,12 @@ export function MockPaymentPanel({ bookingId }: { bookingId: string }) {
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-info/20 bg-info-soft p-4">
+    <Card className="mt-6 border-info/20 bg-info-soft p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-info">Mock payment</h2>
-        <span className="rounded-full border border-info/30 bg-surface px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-info">
+        <Badge variant="info" className="bg-surface">
           Simulation only
-        </span>
+        </Badge>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-info">
         This demo checkout never collects real money. A simulated success is
@@ -113,14 +113,14 @@ export function MockPaymentPanel({ bookingId }: { bookingId: string }) {
       </p>
 
       {stage === "idle" ? (
-        <button
+        <Button
           type="button"
           onClick={() => void openCheckout()}
           disabled={busy}
-          className={`${primaryButtonClass} mt-4`}
+          className="mt-4"
         >
           Open mock payment
-        </button>
+        </Button>
       ) : null}
 
       {stage === "creating" ? (
@@ -130,7 +130,7 @@ export function MockPaymentPanel({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {stage === "checkout" && payment ? (
-        <div className="mt-4 rounded-lg border border-info/20 bg-surface p-4">
+        <div className="mt-4 rounded-control border border-info/20 bg-surface p-4">
           <p className="text-sm font-medium text-foreground">
             Simulated checkout
           </p>
@@ -138,22 +138,21 @@ export function MockPaymentPanel({ bookingId }: { bookingId: string }) {
             No card details are required. Choose the result you want to test.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button
+            <Button
               type="button"
               onClick={() => void submitResult("SUCCESS")}
               disabled={busy}
-              className={primaryButtonClass}
             >
               Simulate successful payment
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => void submitResult("FAILURE")}
               disabled={busy}
-              className={secondaryButtonClass}
             >
               Simulate failed payment
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -165,33 +164,34 @@ export function MockPaymentPanel({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {stage === "failed" ? (
-        <div className="mt-4 rounded-lg border border-error/20 bg-surface p-4">
+        <div className="mt-4 rounded-control border border-error/20 bg-surface p-4">
           <p className="text-sm font-medium text-error">
             The mock payment did not succeed.
           </p>
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => void openCheckout()}
             disabled={busy}
-            className={`${secondaryButtonClass} mt-3`}
+            className="mt-3"
           >
             Try another mock payment
-          </button>
+          </Button>
         </div>
       ) : null}
 
       <div aria-live="polite">
         {error ? (
-          <p className="mt-3 rounded-lg border border-error/20 bg-error-soft px-3 py-2 text-sm text-error">
+          <Alert variant="danger" className="mt-3">
             {error}
-          </p>
+          </Alert>
         ) : null}
         {payment?.status === "SUCCEEDED" ? (
-          <p className="mt-3 rounded-lg border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">
+          <Alert variant="success" className="mt-3">
             Mock payment succeeded. Confirming your booking…
-          </p>
+          </Alert>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 }
