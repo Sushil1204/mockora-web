@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, Button, Field, Textarea } from "@/components/ui";
 import { apiRequest } from "@/lib/api";
 import { errorMessage } from "@/lib/form-errors";
 import type { VerificationStatus } from "@/lib/types";
-import { inputClass, labelClass } from "@/lib/ui";
 
 type ReviewAction = "approve" | "reject" | "suspend" | "reactivate";
 
@@ -84,42 +84,38 @@ export function ExpertReviewActions({
   return (
     <div className="mt-5 border-t border-border pt-5">
       {error ? (
-        <div
-          role="alert"
-          className="mb-4 rounded-lg border border-error/20 bg-error-soft px-4 py-3 text-sm text-error"
-        >
+        <Alert variant="danger" className="mb-4">
           {errorMessage(error)}
-        </div>
+        </Alert>
       ) : null}
 
       {action ? (
         <div className="space-y-3">
-          <div>
-            <label
-              htmlFor={`review-notes-${applicationId}`}
-              className={labelClass}
-            >
-              {action === "approve" || action === "reactivate"
+          <Field
+            id={`review-notes-${applicationId}`}
+            label={
+              action === "approve" || action === "reactivate"
                 ? "Notes (optional)"
-                : "Reason (required)"}
-            </label>
-            <textarea
-              id={`review-notes-${applicationId}`}
+                : "Reason (required)"
+            }
+            hint={
+              action === "approve" || action === "reactivate"
+                ? "These notes are visible to the expert."
+                : "Explain what needs to change. The expert sees this message."
+            }
+          >
+            <Textarea
               rows={3}
               maxLength={2000}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              className={`${inputClass} resize-y`}
+              className="resize-y"
             />
-            <p className="mt-1.5 text-xs text-muted">
-              {action === "approve" || action === "reactivate"
-                ? "These notes are visible to the expert."
-                : "Explain what needs to change. The expert sees this message."}
-            </p>
-          </div>
+          </Field>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
               disabled={
                 pending ||
                 (action !== "approve" &&
@@ -127,35 +123,36 @@ export function ExpertReviewActions({
                   !notes.trim())
               }
               onClick={() => void confirm()}
-              className={`inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${actionButtonStyles[action]}`}
+              className={actionButtonStyles[action]}
             >
               {pending ? "Saving…" : confirmLabels[action]}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               disabled={pending}
               onClick={() => {
                 setAction(null);
                 setNotes("");
                 setError(null);
               }}
-              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           {available.map((option) => (
-            <button
+            <Button
               key={option}
               type="button"
+              variant="secondary"
               onClick={() => setAction(option)}
-              className={`inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors ${actionButtonStyles[option]}`}
+              className={actionButtonStyles[option]}
             >
               {actionLabels[option]}
-            </button>
+            </Button>
           ))}
         </div>
       )}

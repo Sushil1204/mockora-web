@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Alert, Button, Field, Textarea } from "@/components/ui";
 import { apiRequest } from "@/lib/api";
 import { errorMessage } from "@/lib/form-errors";
 import type { AccountStatus } from "@/lib/types";
-import { inputClass, labelClass } from "@/lib/ui";
 
 export function CandidateActions({
   userId,
@@ -46,62 +46,66 @@ export function CandidateActions({
 
   if (!open) {
     return (
-      <button
+      <Button
         type="button"
+        variant="secondary"
         onClick={() => setOpen(true)}
-        className={`inline-flex h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
+        className={
           action === "suspend"
             ? "border-error/30 bg-error-soft text-error hover:bg-error/10"
             : "border-success/30 bg-success-soft text-success hover:bg-success/10"
-        }`}
+        }
       >
         {action === "suspend" ? "Suspend account" : "Reactivate account"}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <div className="mt-3 w-full max-w-sm rounded-lg border border-border bg-surface-muted p-3">
+    <div className="mt-3 w-full max-w-sm rounded-control border border-border bg-surface-muted p-3">
       {error ? (
-        <p role="alert" className="mb-2 text-xs text-error">
+        <Alert variant="danger" className="mb-2">
           {errorMessage(error)}
-        </p>
+        </Alert>
       ) : null}
-      <label htmlFor={`reason-${userId}`} className={labelClass}>
-        Reason for {action === "suspend" ? "suspension" : "reactivation"}
-      </label>
-      <textarea
+      <Field
         id={`reason-${userId}`}
-        rows={2}
-        maxLength={500}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        className={`${inputClass} resize-y text-xs`}
-        placeholder={`Explain why ${name}'s account is being ${action === "suspend" ? "suspended" : "reactivated"}.`}
-      />
+        label={`Reason for ${
+          action === "suspend" ? "suspension" : "reactivation"
+        }`}
+      >
+        <Textarea
+          rows={2}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          className="resize-y text-xs"
+          placeholder={`Explain why ${name}'s account is being ${
+            action === "suspend" ? "suspended" : "reactivated"
+          }.`}
+        />
+      </Field>
       <div className="mt-2 flex gap-2">
-        <button
+        <Button
           type="button"
+          variant={action === "suspend" ? "danger" : "primary"}
           disabled={pending || reason.trim().length < 3}
           onClick={() => void submit()}
-          className={`inline-flex h-9 items-center rounded-lg px-3 text-xs font-semibold text-white disabled:opacity-60 ${
-            action === "suspend" ? "bg-error" : "bg-success"
-          }`}
         >
           {pending ? "Saving…" : "Confirm"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="secondary"
           disabled={pending}
           onClick={() => {
             setOpen(false);
             setReason("");
             setError(null);
           }}
-          className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-foreground"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

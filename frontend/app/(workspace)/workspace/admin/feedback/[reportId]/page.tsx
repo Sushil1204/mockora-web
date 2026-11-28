@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Card, CardHeader } from "@/components/ui";
 import { formatDateTime } from "@/lib/labels";
 import { fetchServerApi } from "@/lib/session";
 import type { AdminFeedbackDetailResponse } from "@/lib/types";
-import { cardClass } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Feedback report",
@@ -33,59 +33,76 @@ export default async function AdminFeedbackDetailPage({
     <div className="space-y-5">
       <Link
         href="/workspace/admin/feedback"
-        className="text-sm font-medium text-primary-700 hover:text-primary-800"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-primary-700 hover:text-primary-800"
       >
         ← Feedback quality
       </Link>
 
-      <section className={cardClass}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-page font-semibold tracking-tight text-foreground">
-              {report.expert.name} → {report.candidate.name}
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {formatDateTime(report.booking.startsAt)} ·{" "}
-              {report.booking.durationMinutes} min · {report.template.name} v
-              {report.template.version}
-            </p>
-            <Link
-              href={`/workspace/admin/bookings/${report.booking.id}`}
-              className="mt-2 inline-block text-sm font-medium text-primary-700 hover:underline"
-            >
-              Open booking record
-            </Link>
-          </div>
-          <div className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-center">
-            <p className="text-2xl font-semibold text-foreground">
-              {report.averageScore?.toFixed(1) ?? "—"}
-            </p>
-            <p className="text-xs text-muted">weighted average / 5</p>
+      <section className="overflow-hidden rounded-panel border border-border bg-surface shadow-card">
+        <div className="relative overflow-hidden bg-primary-900 px-5 py-7 text-white sm:px-8 sm:py-9">
+          <div
+            aria-hidden="true"
+            className="absolute -right-16 -top-24 h-64 w-64 rounded-full border border-white/10 bg-white/5"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-28 right-24 h-52 w-52 rounded-full bg-terracotta-500/10 blur-2xl"
+          />
+
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-overline font-semibold uppercase text-terracotta-300">
+                Operations · Feedback report
+              </p>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+                {report.expert.name} → {report.candidate.name}
+              </h1>
+              <p className="mt-3 text-sm text-primary-100">
+                {formatDateTime(report.booking.startsAt)} ·{" "}
+                {report.booking.durationMinutes} min · {report.template.name} v
+                {report.template.version}
+              </p>
+              <Link
+                href={`/workspace/admin/bookings/${report.booking.id}`}
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary-100 hover:text-white hover:underline"
+              >
+                Open booking record
+              </Link>
+            </div>
+
+            <div className="rounded-panel border border-white/15 bg-white/5 px-5 py-3 text-center">
+              <p className="text-2xl font-semibold text-white">
+                {report.averageScore?.toFixed(1) ?? "—"}
+              </p>
+              <p className="text-xs text-primary-200">weighted average / 5</p>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="mt-6 space-y-4 border-t border-border pt-5">
+      <Card className="p-6 sm:p-8">
+        <div className="space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-semibold text-foreground">
               Overall summary
-            </h3>
+            </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
               {report.overallSummary}
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <h3 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-semibold text-foreground">
                 Strengths
-              </h3>
+              </h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">
                 {report.strengths}
               </p>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-semibold text-foreground">
                 Improvement areas
-              </h3>
+              </h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">
                 {report.improvementAreas}
               </p>
@@ -93,26 +110,24 @@ export default async function AdminFeedbackDetailPage({
           </div>
           {report.recommendations ? (
             <div>
-              <h3 className="text-sm font-semibold text-foreground">
+              <h2 className="text-sm font-semibold text-foreground">
                 Recommendations
-              </h3>
+              </h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">
                 {report.recommendations}
               </p>
             </div>
           ) : null}
         </div>
-      </section>
+      </Card>
 
-      <section className={cardClass}>
-        <h3 className="text-lg font-semibold text-foreground">
-          Criterion scores
-        </h3>
+      <Card className="p-6">
+        <CardHeader title="Criterion scores" />
         <ul className="mt-4 space-y-3">
           {report.scores.map((score) => (
             <li
               key={score.criterionId}
-              className="rounded-lg border border-border p-3"
+              className="rounded-control border border-border p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-foreground">
@@ -133,12 +148,10 @@ export default async function AdminFeedbackDetailPage({
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
 
-      <section className={cardClass}>
-        <h3 className="text-lg font-semibold text-foreground">
-          Candidate review of the expert
-        </h3>
+      <Card className="p-6">
+        <CardHeader title="Candidate review of the expert" />
         {report.review ? (
           <div className="mt-3">
             <p className="text-lg font-semibold text-foreground">
@@ -158,7 +171,7 @@ export default async function AdminFeedbackDetailPage({
             The candidate has not reviewed this expert.
           </p>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
