@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -24,6 +24,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { apiRequest } from "@/lib/api";
+import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
 import type { Notification, NotificationType } from "@/lib/types";
 
 const typeLabels: Record<NotificationType, string> = {
@@ -65,11 +66,6 @@ export function NotificationList({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const timeZone = useSyncExternalStore(
-    subscribeToTimeZone,
-    getBrowserTimeZone,
-    getServerTimeZone,
-  );
 
   async function markRead(notification: Notification) {
     if (notification.isRead) {
@@ -251,10 +247,7 @@ export function NotificationList({
                           dateTime={notification.createdAt}
                           className="text-xs text-muted"
                         >
-                          {formatNotificationDateTime(
-                            notification.createdAt,
-                            timeZone,
-                          )}
+                          {formatNotificationDateTime(notification.createdAt)}
                         </time>
                         {!notification.isRead ? (
                           <span className="text-xs font-semibold text-primary-700">
@@ -326,26 +319,15 @@ export function NotificationList({
   );
 }
 
-function subscribeToTimeZone() {
-  return () => {};
-}
-
-function getBrowserTimeZone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-}
-
-function getServerTimeZone() {
-  return "UTC";
-}
-
-function formatNotificationDateTime(value: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en", {
+function formatNotificationDateTime(value: string): string {
+  const formatted = new Intl.DateTimeFormat("en", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZone,
-    timeZoneName: "short",
+    timeZone: APP_TIME_ZONE,
   }).format(new Date(value));
+
+  return `${formatted} ${APP_TIME_ZONE_LABEL}`;
 }

@@ -78,7 +78,7 @@ export default async function AdminBookingDetailPage({
             </div>
             <p className="mt-2 text-sm text-muted">
               {formatDateTime(booking.startsAt)} · {booking.durationMinutes} min
-              · {booking.timezone}
+              · IST
             </p>
             <p className="mt-1 text-sm text-muted">
               {booking.candidate.name} ({booking.candidate.email}) with{" "}

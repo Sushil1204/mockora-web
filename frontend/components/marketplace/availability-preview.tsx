@@ -2,13 +2,14 @@ import type { PublicAvailability } from "@/lib/types";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
 
 const MAX_DAYS = 3;
 const MAX_SLOTS_PER_DAY = 4;
 
-function dateKey(value: string, timeZone: string): string {
+function dateKey(value: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -31,21 +32,12 @@ function formatDayKey(key: string): string {
   }).format(new Date(`${key}T12:00:00.000Z`));
 }
 
-function formatTime(value: string, timeZone: string): string {
+function formatTime(value: string): string {
   return new Intl.DateTimeFormat("en", {
-    timeZone,
+    timeZone: APP_TIME_ZONE,
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
-}
-
-function timezoneLabel(timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone,
-    timeZoneName: "short",
-  }).formatToParts(new Date());
-
-  return parts.find((part) => part.type === "timeZoneName")?.value ?? timeZone;
 }
 
 export function AvailabilityPreview({
@@ -60,7 +52,7 @@ export function AvailabilityPreview({
   const groups = new Map<string, string[]>();
 
   for (const slot of availability.slots) {
-    const key = dateKey(slot.startsAt, availability.timezone);
+    const key = dateKey(slot.startsAt);
     const slots = groups.get(key) ?? [];
     slots.push(slot.startsAt);
     groups.set(key, slots);
@@ -74,10 +66,10 @@ export function AvailabilityPreview({
         <h2 className="text-lg font-semibold tracking-tight text-foreground">
           Upcoming availability
         </h2>
-        <Badge variant="neutral">{timezoneLabel(availability.timezone)}</Badge>
+        <Badge variant="neutral">{APP_TIME_ZONE_LABEL}</Badge>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Times shown in the expert&apos;s timezone ({availability.timezone}).
+        Times shown in Indian Standard Time ({APP_TIME_ZONE_LABEL}).
       </p>
 
       {days.length === 0 ? (
@@ -97,7 +89,7 @@ export function AvailabilityPreview({
                     key={start}
                     className="rounded-control border border-primary-200 bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-700"
                   >
-                    {formatTime(start, availability.timezone)}
+                    {formatTime(start)}
                   </span>
                 ))}
                 {starts.length > MAX_SLOTS_PER_DAY ? (

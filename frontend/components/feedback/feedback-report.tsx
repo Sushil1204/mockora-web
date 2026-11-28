@@ -1,11 +1,5 @@
+import { formatDateTime } from "@/lib/labels";
 import type { FeedbackReport } from "@/lib/types";
-
-function formatSubmittedAt(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 export function FeedbackReportView({
   report,
@@ -21,7 +15,7 @@ export function FeedbackReportView({
           <h2 className="text-xl font-semibold text-foreground">{title}</h2>
           <p className="mt-1 text-xs text-muted">
             {report.template.name} v{report.template.version} · Submitted{" "}
-            {formatSubmittedAt(report.submittedAt)}
+            {formatDateTime(report.submittedAt)}
           </p>
         </div>
         {report.averageScore !== null ? (

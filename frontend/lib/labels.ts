@@ -134,23 +134,40 @@ export function formatMoney(
   }).format(amount);
 }
 
+/** The application renders every instant in Indian Standard Time. */
+export const APP_TIME_ZONE = "Asia/Kolkata";
+export const APP_TIME_ZONE_LABEL = "IST";
+
 export function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("en", {
+  const formatted = new Intl.DateTimeFormat("en", {
+    timeZone: APP_TIME_ZONE,
     dateStyle: "medium",
     timeStyle: "short",
-  });
+  }).format(new Date(value));
+
+  return `${formatted} ${APP_TIME_ZONE_LABEL}`;
 }
 
-export function formatBookingDateTime(value: string, timeZone: string) {
+export function formatLongDate(value: string) {
   return new Intl.DateTimeFormat("en", {
-    timeZone,
+    timeZone: APP_TIME_ZONE,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+export function formatBookingDateTime(value: string) {
+  const formatted = new Intl.DateTimeFormat("en", {
+    timeZone: APP_TIME_ZONE,
     weekday: "short",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
   }).format(new Date(value));
+
+  return `${formatted} ${APP_TIME_ZONE_LABEL}`;
 }
 
 export function initials(name: string): string {

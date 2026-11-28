@@ -9,11 +9,12 @@ import { Alert } from "@/components/ui/feedback";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError, apiRequest } from "@/lib/api";
+import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
 import type { BookingResponse, PublicAvailability } from "@/lib/types";
 
-function dateKey(value: string, timeZone: string): string {
+function dateKey(value: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -36,9 +37,9 @@ function formatDay(key: string): string {
   }).format(new Date(`${key}T12:00:00.000Z`));
 }
 
-function formatTime(value: string, timeZone: string): string {
+function formatTime(value: string): string {
   return new Intl.DateTimeFormat("en", {
-    timeZone,
+    timeZone: APP_TIME_ZONE,
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
@@ -62,7 +63,7 @@ export function BookingRequestForm({
   const groups = new Map<string, PublicAvailability["slots"]>();
 
   for (const slot of availability.slots) {
-    const key = dateKey(slot.startsAt, availability.timezone);
+    const key = dateKey(slot.startsAt);
     const slots = groups.get(key) ?? [];
     slots.push(slot);
     groups.set(key, slots);
@@ -139,7 +140,7 @@ export function BookingRequestForm({
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        Times are in the expert&apos;s timezone ({availability.timezone}) and
+        Times are shown in Indian Standard Time ({APP_TIME_ZONE_LABEL}) and
         require at least {availability.minimumNoticeMinutes / 60} hours&apos;
         notice. No payment is taken when you send the request.
       </p>
@@ -175,7 +176,7 @@ export function BookingRequestForm({
                           "h-11 min-w-16 border-primary-200 px-3 text-xs",
                       })}
                     >
-                      {formatTime(slot.startsAt, availability.timezone)}
+                      {formatTime(slot.startsAt)}
                     </button>
                   );
                 })}
@@ -188,11 +189,11 @@ export function BookingRequestForm({
       {selectedSlot ? (
         <div className="mt-5 rounded-control border border-primary-200 bg-primary-50 px-4 py-3 text-sm">
           <p className="font-semibold text-foreground">
-            {formatDay(dateKey(selectedSlot.startsAt, availability.timezone))}{" "}
-            at {formatTime(selectedSlot.startsAt, availability.timezone)}
+            {formatDay(dateKey(selectedSlot.startsAt))} at{" "}
+            {formatTime(selectedSlot.startsAt)}
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            {selectedDuration} minutes · {availability.timezone}
+            {selectedDuration} minutes · {APP_TIME_ZONE_LABEL}
           </p>
         </div>
       ) : null}

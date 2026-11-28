@@ -23,6 +23,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import {
+  APP_TIME_ZONE_LABEL,
   bookingStatusLabels,
   formatBookingDateTime,
   formatMoney,
@@ -131,14 +132,14 @@ export default async function BookingDetailPage({
                   aria-hidden="true"
                   className="mt-0.5 h-4 w-4 shrink-0 text-primary-300"
                 />
-                {formatBookingDateTime(booking.startsAt, booking.timezone)}
+                {formatBookingDateTime(booking.startsAt)}
               </p>
               <p className="mt-1.5 flex items-start gap-2 text-sm text-primary-100">
                 <Clock3
                   aria-hidden="true"
                   className="mt-0.5 h-4 w-4 shrink-0 text-primary-300"
                 />
-                {booking.durationMinutes} minutes · {booking.timezone}
+                {booking.durationMinutes} minutes · {APP_TIME_ZONE_LABEL}
               </p>
             </div>
 
@@ -169,12 +170,12 @@ export default async function BookingDetailPage({
           <Fact
             icon={<Globe2 aria-hidden="true" className="h-4 w-4" />}
             label="Timezone"
-            value={booking.timezone}
+            value={APP_TIME_ZONE_LABEL}
           />
           <Fact
             icon={<Timer aria-hidden="true" className="h-4 w-4" />}
             label="Requested"
-            value={formatBookingDateTime(booking.createdAt, booking.timezone)}
+            value={formatBookingDateTime(booking.createdAt)}
           />
           <Fact
             icon={<CreditCard aria-hidden="true" className="h-4 w-4" />}
@@ -200,11 +201,9 @@ export default async function BookingDetailPage({
               {asExpert
                 ? `This request is waiting for your response by ${formatBookingDateTime(
                     booking.expertResponseDeadline,
-                    booking.timezone,
                   )}.`
                 : `Waiting for the expert to respond by ${formatBookingDateTime(
                     booking.expertResponseDeadline,
-                    booking.timezone,
                   )}.`}
             </Alert>
           ) : null}
@@ -214,11 +213,7 @@ export default async function BookingDetailPage({
             <Alert variant="info">
               <p>
                 Approved. Payment is required by{" "}
-                {formatBookingDateTime(
-                  booking.paymentDeadline,
-                  booking.timezone,
-                )}
-                .
+                {formatBookingDateTime(booking.paymentDeadline)}.
               </p>
               <p className="mt-1 text-xs">
                 {asExpert
@@ -238,10 +233,7 @@ export default async function BookingDetailPage({
                 ? "This booking is confirmed and the interview slot is secured."
                 : "Mock payment successful. Your booking is confirmed and no real payment was collected."}
               {booking.confirmedAt
-                ? ` Confirmed ${formatBookingDateTime(
-                    booking.confirmedAt,
-                    booking.timezone,
-                  )}.`
+                ? ` Confirmed ${formatBookingDateTime(booking.confirmedAt)}.`
                 : ""}
             </Alert>
           ) : null}
@@ -374,7 +366,7 @@ export default async function BookingDetailPage({
                         : bookingStatusLabels[entry.toStatus]}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
-                      {formatBookingDateTime(entry.createdAt, booking.timezone)}
+                      {formatBookingDateTime(entry.createdAt)}
                     </p>
                     {entry.reason ? (
                       <p className="mt-1 text-xs leading-relaxed text-muted">

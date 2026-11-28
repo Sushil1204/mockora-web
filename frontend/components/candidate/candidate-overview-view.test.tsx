@@ -144,8 +144,6 @@ describe("CandidateOverviewView", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("Chen Wei")).toHaveLength(2);
     expect(screen.getAllByText("Confirmed")).toHaveLength(2);
-    expect(screen.getAllByText(/30 minutes · America\/New_York/)).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByText(/30 minutes · IST/)).toHaveLength(2);
   });
 });

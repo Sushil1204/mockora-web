@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiRequest, ApiError } from "@/lib/api";
-import { formatDisplayDate } from "@/lib/labels";
+import { APP_TIME_ZONE, formatDisplayDate } from "@/lib/labels";
 import { getCurrentUser } from "@/lib/session";
 import type { PublicAvailability, PublicExpertProfile } from "@/lib/types";
 
@@ -309,6 +309,7 @@ export default async function ExpertProfilePage({
                       Verified candidate ·{" "}
                       {new Intl.DateTimeFormat("en", {
                         dateStyle: "medium",
+                        timeZone: APP_TIME_ZONE,
                       }).format(new Date(review.createdAt))}
                     </p>
                   </li>

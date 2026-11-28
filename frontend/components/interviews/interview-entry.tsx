@@ -19,15 +19,8 @@ export function InterviewEntry({
     );
   }
 
-  const timezone = interview.booking.timezone;
-  const joinOpens = formatBookingDateTime(
-    interview.joinWindow.opensAt,
-    timezone,
-  );
-  const joinCloses = formatBookingDateTime(
-    interview.joinWindow.closesAt,
-    timezone,
-  );
+  const joinOpens = formatBookingDateTime(interview.joinWindow.opensAt);
+  const joinCloses = formatBookingDateTime(interview.joinWindow.closesAt);
 
   return (
     <section className="mt-6 rounded-xl border border-primary-200 bg-primary-50 p-5">

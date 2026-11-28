@@ -4,6 +4,11 @@ import { ArrowRight, Clock3 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  APP_TIME_ZONE,
+  APP_TIME_ZONE_LABEL,
+  formatBookingDateTime,
+} from "@/lib/labels";
 import type { Booking } from "@/lib/types";
 
 import { BookingStatusBadge } from "./booking-status-badge";
@@ -12,7 +17,6 @@ function bookingNote(booking: Booking): string {
   if (booking.status === "PENDING_EXPERT_APPROVAL") {
     return `The expert has until ${formatBookingDateTime(
       booking.expertResponseDeadline,
-      booking.timezone,
     )} to respond. This request is not confirmed yet.`;
   }
 
@@ -20,7 +24,6 @@ function bookingNote(booking: Booking): string {
     return booking.paymentDeadline
       ? `Payment is required by ${formatBookingDateTime(
           booking.paymentDeadline,
-          booking.timezone,
         )}. This booking is not confirmed until payment succeeds.`
       : "Payment is required. This booking is not confirmed until payment succeeds.";
   }
@@ -55,39 +58,26 @@ function bookingNote(booking: Booking): string {
   return "Open the booking to see its current status.";
 }
 
-function formatBookingDateTime(value: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en", {
-    timeZone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(new Date(value));
-}
-
-function getDateParts(value: string, timeZone: string) {
+function getDateParts(value: string) {
   const date = new Date(value);
 
   return {
     weekday: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       weekday: "short",
     }).format(date),
     month: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       month: "short",
     }).format(date),
     day: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       day: "numeric",
     }).format(date),
     time: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       hour: "numeric",
       minute: "2-digit",
-      timeZoneName: "short",
     }).format(date),
   };
 }
@@ -105,7 +95,7 @@ export function BookingCard({
     view === "candidate"
       ? { label: "Expert", name: booking.expert.name }
       : { label: "Candidate", name: booking.candidate.name };
-  const date = getDateParts(booking.startsAt, booking.timezone);
+  const date = getDateParts(booking.startsAt);
 
   return (
     <Card className="overflow-hidden transition-colors duration-150 hover:border-border-strong">
@@ -146,13 +136,13 @@ export function BookingCard({
                   aria-hidden="true"
                   className="h-4 w-4 shrink-0 text-primary-600"
                 />
-                <time dateTime={booking.startsAt}>{date.time}</time>
+                <time dateTime={booking.startsAt}>{date.time} IST</time>
               </dd>
             </div>
             <div className="flex items-center gap-2 text-muted">
               <dt className="sr-only">Duration</dt>
               <dd>
-                {booking.durationMinutes} minutes · {booking.timezone}
+                {booking.durationMinutes} minutes · {APP_TIME_ZONE_LABEL}
               </dd>
             </div>
           </dl>

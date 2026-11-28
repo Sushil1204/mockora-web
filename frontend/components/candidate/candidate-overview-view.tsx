@@ -33,7 +33,11 @@ import {
   getUpcomingBookings,
   type CandidateNextAction,
 } from "@/lib/candidate-dashboard";
-import { formatBookingDateTime } from "@/lib/labels";
+import {
+  APP_TIME_ZONE,
+  APP_TIME_ZONE_LABEL,
+  formatBookingDateTime,
+} from "@/lib/labels";
 import type {
   Booking,
   BookingHistoryEntry,
@@ -319,14 +323,14 @@ function NextActionCard({
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-primary-600"
                   />
-                  {formatBookingDateTime(booking.startsAt, booking.timezone)}
+                  {formatBookingDateTime(booking.startsAt)}
                 </span>
                 <span className="inline-flex items-center gap-2">
                   <Clock3
                     aria-hidden="true"
                     className="h-4 w-4 shrink-0 text-primary-600"
                   />
-                  {booking.durationMinutes} minutes · {booking.timezone}
+                  {booking.durationMinutes} minutes · {APP_TIME_ZONE_LABEL}
                 </span>
               </div>
             </div>
@@ -405,7 +409,6 @@ function nextActionContent(action: CandidateNextAction): {
     const deadline = booking.paymentDeadline
       ? ` Complete payment by ${formatBookingDateTime(
           booking.paymentDeadline,
-          booking.timezone,
         )} to secure the slot.`
       : " Complete payment from the booking to secure the slot.";
 
@@ -435,7 +438,6 @@ function nextActionContent(action: CandidateNextAction): {
       title: "Waiting for expert approval.",
       description: `${booking.expert.name} has until ${formatBookingDateTime(
         booking.expertResponseDeadline,
-        booking.timezone,
       )} to respond. The slot is held, but the request is not confirmed yet.`,
       showActiveCount: true,
       actions: (
@@ -455,7 +457,6 @@ function nextActionContent(action: CandidateNextAction): {
       title: "Your next interview is confirmed.",
       description: `You are meeting ${booking.expert.name} on ${formatBookingDateTime(
         booking.startsAt,
-        booking.timezone,
       )}. Open the booking for the interview room and session details.`,
       showActiveCount: true,
       actions: (
@@ -520,7 +521,7 @@ function nextActionContent(action: CandidateNextAction): {
 }
 
 function UpcomingRow({ booking }: { booking: Booking }) {
-  const date = getDateParts(booking.startsAt, booking.timezone);
+  const date = getDateParts(booking.startsAt);
 
   return (
     <article className="flex flex-col sm:flex-row">
@@ -577,7 +578,7 @@ function UpcomingRow({ booking }: { booking: Booking }) {
                 className="h-4 w-4 shrink-0 text-primary-600"
               />
               <time dateTime={booking.startsAt}>
-                {formatBookingDateTime(booking.startsAt, booking.timezone)}
+                {formatBookingDateTime(booking.startsAt)}
               </time>
             </dd>
           </div>
@@ -589,7 +590,7 @@ function UpcomingRow({ booking }: { booking: Booking }) {
                 className="h-4 w-4 shrink-0 text-primary-600"
               />
               <span>
-                {booking.durationMinutes} minutes · {booking.timezone}
+                {booking.durationMinutes} minutes · {APP_TIME_ZONE_LABEL}
               </span>
             </dd>
           </div>
@@ -720,7 +721,7 @@ function ActivityRow({
           dateTime={entry.createdAt}
           className="mt-1.5 block text-xs text-muted"
         >
-          {formatActivityTime(entry.createdAt, booking.timezone)}
+          {formatActivityTime(entry.createdAt)}
         </time>
       </span>
       <ArrowUpRight
@@ -865,31 +866,33 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function getDateParts(value: string, timeZone: string) {
+function getDateParts(value: string) {
   const date = new Date(value);
 
   return {
     weekday: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       weekday: "short",
     }).format(date),
     month: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       month: "short",
     }).format(date),
     day: new Intl.DateTimeFormat("en", {
-      timeZone,
+      timeZone: APP_TIME_ZONE,
       day: "numeric",
     }).format(date),
   };
 }
 
-function formatActivityTime(value: string, timeZone: string) {
-  return new Intl.DateTimeFormat("en", {
-    timeZone,
+function formatActivityTime(value: string) {
+  const formatted = new Intl.DateTimeFormat("en", {
+    timeZone: APP_TIME_ZONE,
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
+
+  return `${formatted} ${APP_TIME_ZONE_LABEL}`;
 }

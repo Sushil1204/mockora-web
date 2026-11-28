@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { formatLongDate } from "@/lib/labels";
 import type { PublicUser, Role } from "@/lib/types";
 
 const roleLabels: Record<Role, string> = {
@@ -39,11 +40,7 @@ export function AccountDetailsCard({ user }: { user: PublicUser }) {
         <div className="py-4">
           <dt className="text-xs font-medium text-muted">Member since</dt>
           <dd className="mt-1 text-sm font-medium text-foreground">
-            {new Date(user.createdAt).toLocaleDateString("en", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
+            {formatLongDate(user.createdAt)}
           </dd>
         </div>
       </dl>

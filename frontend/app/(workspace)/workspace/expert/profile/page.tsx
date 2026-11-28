@@ -8,6 +8,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
+import { formatLongDate } from "@/lib/labels";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { ExpertApplication, Taxonomy } from "@/lib/types";
 
@@ -107,14 +108,7 @@ export default async function ExpertProfilePage() {
                 <div className="py-4">
                   <dt className="text-xs font-medium text-muted">Submitted</dt>
                   <dd className="mt-1 text-sm font-medium text-foreground">
-                    {new Date(application.submittedAt).toLocaleDateString(
-                      "en",
-                      {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      },
-                    )}
+                    {formatLongDate(application.submittedAt)}
                   </dd>
                 </div>
               </dl>

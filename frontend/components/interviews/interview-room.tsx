@@ -209,7 +209,6 @@ export function InterviewRoom({
 
   const connected = stage === "connected";
   const blocked = interview !== null && !interview.canJoin && stage === "ready";
-  const timezone = interview?.booking.timezone ?? "UTC";
 
   return (
     <section className="rounded-2xl border border-border bg-surface shadow-card">
@@ -223,10 +222,7 @@ export function InterviewRoom({
           </h1>
           {interview ? (
             <p className="mt-1 text-sm text-muted">
-              {formatBookingDateTime(
-                interview.booking.startsAt,
-                interview.booking.timezone,
-              )}
+              {formatBookingDateTime(interview.booking.startsAt)}
               {" · "}
               {interview.booking.id.slice(0, 8)}
             </p>
@@ -259,7 +255,6 @@ export function InterviewRoom({
                 blocked={blocked}
                 onJoin={() => void joinInterview()}
                 onRefresh={() => router.refresh()}
-                timezone={timezone}
               />
             </div>
           </div>
@@ -286,7 +281,6 @@ function RoomGate({
   blocked,
   onJoin,
   onRefresh,
-  timezone,
 }: {
   interview: InterviewState | null;
   counterpartName: string;
@@ -296,7 +290,6 @@ function RoomGate({
   blocked: boolean;
   onJoin: () => void;
   onRefresh: () => void;
-  timezone: string;
 }) {
   if (!interview) {
     return (
@@ -326,7 +319,7 @@ function RoomGate({
           The room is not open yet
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-stone-300">
-          {blockedMessage(interview, timezone)}
+          {blockedMessage(interview)}
         </p>
         <button
           type="button"
@@ -409,7 +402,7 @@ function RoomGate({
       </p>
       <p className="mt-2 text-xs text-stone-400">
         Join window closes{" "}
-        {formatBookingDateTime(interview.joinWindow.closesAt, timezone)}.
+        {formatBookingDateTime(interview.joinWindow.closesAt)}.
       </p>
       <button
         type="button"
@@ -422,7 +415,7 @@ function RoomGate({
   );
 }
 
-function blockedMessage(interview: InterviewState, timezone: string): string {
+function blockedMessage(interview: InterviewState): string {
   if (interview.unavailableReason === "NOT_CONFIGURED") {
     return "Video interviews are not configured for this environment. Ask the administrator to set the Stream API key and secret.";
   }
@@ -434,17 +427,12 @@ function blockedMessage(interview: InterviewState, timezone: string): string {
   if (interview.unavailableReason === "NOT_OPEN") {
     return `The room opens at ${formatBookingDateTime(
       interview.joinWindow.opensAt,
-      timezone,
-    )} and closes at ${formatBookingDateTime(
-      interview.joinWindow.closesAt,
-      timezone,
-    )}.`;
+    )} and closes at ${formatBookingDateTime(interview.joinWindow.closesAt)}.`;
   }
 
   if (interview.unavailableReason === "WINDOW_CLOSED") {
     return `The join window closed at ${formatBookingDateTime(
       interview.joinWindow.closesAt,
-      timezone,
     )}.`;
   }
 

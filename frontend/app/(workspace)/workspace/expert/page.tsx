@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, ErrorState } from "@/components/ui/feedback";
+import { formatLongDate } from "@/lib/labels";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { ExpertApplication } from "@/lib/types";
 
@@ -276,14 +277,7 @@ export default async function ExpertWorkspacePage() {
                       Submitted
                     </dt>
                     <dd className="mt-1 text-sm font-medium text-foreground">
-                      {new Date(application.submittedAt).toLocaleDateString(
-                        "en",
-                        {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        },
-                      )}
+                      {formatLongDate(application.submittedAt)}
                     </dd>
                   </div>
                 </dl>

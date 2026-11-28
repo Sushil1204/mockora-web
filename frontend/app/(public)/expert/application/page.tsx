@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { ExpertApplicationForm } from "@/components/expert/expert-application-form";
 import { StatusBadge } from "@/components/status-badge";
+import { formatLongDate } from "@/lib/labels";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { ExpertApplication, Taxonomy } from "@/lib/types";
 import { cardClass, primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
@@ -58,12 +59,7 @@ export default async function ExpertApplicationPage() {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <StatusBadge status={application.verificationStatus} />
             <span className="text-xs text-muted">
-              Last updated{" "}
-              {new Date(application.updatedAt).toLocaleDateString("en", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
+              Last updated {formatLongDate(application.updatedAt)}
             </span>
           </div>
         ) : null}
