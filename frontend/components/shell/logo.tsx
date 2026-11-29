@@ -6,10 +6,12 @@ import { cn } from "@/lib/cn";
 export function Logo({
   href = "/",
   compact = false,
+  variant = "default",
   className,
 }: {
   href?: string;
   compact?: boolean;
+  variant?: "default" | "light";
   className?: string;
 }) {
   return (
@@ -30,7 +32,13 @@ export function Logo({
         priority
       />
       {compact ? null : (
-        <span className="hidden text-lg font-semibold tracking-tight text-primary-800 min-[360px]:inline">
+        <span
+          className={
+            variant === "light"
+              ? "text-lg font-semibold tracking-tight text-white"
+              : "text-lg font-semibold tracking-tight text-primary-800"
+          }
+        >
           Mockoraa
         </span>
       )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  ArrowRight,
   Bell,
   BriefcaseBusiness,
   CalendarDays,
@@ -14,12 +15,13 @@ import {
   UserRound,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu, type MenuItem } from "@/components/ui/menu";
+import { cn } from "@/lib/cn";
 import { useLogout } from "@/lib/use-logout";
 import type { PublicUser } from "@/lib/types";
 
@@ -89,10 +91,19 @@ export function PublicHeader({
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { logout, pending } = useLogout();
   const closeMenu = () => setMenuOpen(false);
   const findExpertsActive = pathname.startsWith("/experts");
+  const becomeExpertActive = pathname.startsWith("/expert");
   const accountActive = pathname === "/account";
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const accountItems: MenuItem[] = [
     {
@@ -143,44 +154,55 @@ export function PublicHeader({
   });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300",
+        scrolled
+          ? "border-border bg-background/90 shadow-[0_12px_32px_-28px_rgba(28,25,23,0.45)] backdrop-blur-md"
+          : "border-border/60 bg-background/75 backdrop-blur-sm",
+      )}
+    >
+      <div className="mx-auto flex h-16 w-full max-w-[84rem] items-center gap-3 px-5 sm:h-[4.5rem] sm:px-8 lg:px-10">
         <Logo />
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="ml-4 hidden items-center gap-0.5 lg:flex"
         >
-          <span aria-hidden="true" className="mx-2 h-6 w-px bg-border" />
+          <Link
+            href="/#how-it-works"
+            className="relative inline-flex h-11 items-center px-3 text-sm font-medium text-foreground/70 transition-colors after:absolute after:bottom-2.5 after:left-3 after:right-3 after:h-px after:origin-left after:scale-x-0 after:bg-primary-600 after:transition-transform after:duration-200 hover:text-foreground hover:after:scale-x-100"
+          >
+            How it works
+          </Link>
           <Link
             href="/experts"
             aria-current={findExpertsActive ? "page" : undefined}
-            className={
+            className={cn(
+              "relative inline-flex h-11 items-center px-3 text-sm font-medium transition-colors after:absolute after:bottom-2.5 after:left-3 after:right-3 after:h-px after:origin-left after:bg-primary-600 after:transition-transform after:duration-200 hover:text-foreground hover:after:scale-x-100",
               findExpertsActive
-                ? "inline-flex h-11 items-center rounded-control bg-primary-50 px-3 text-sm font-semibold text-primary-700"
-                : "inline-flex h-11 items-center rounded-control px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-            }
+                ? "text-foreground after:scale-x-100"
+                : "text-foreground/70 after:scale-x-0",
+            )}
           >
-            Find experts
+            Explore experts
           </Link>
-
-          {user ? (
-            <Link
-              href="/account"
-              aria-current={accountActive ? "page" : undefined}
-              className={
-                accountActive
-                  ? "inline-flex h-11 items-center rounded-control bg-primary-50 px-3 text-sm font-semibold text-primary-700"
-                  : "inline-flex h-11 items-center rounded-control px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-              }
-            >
-              Dashboard
-            </Link>
-          ) : null}
+          <Link
+            href="/expert/application"
+            aria-current={becomeExpertActive ? "page" : undefined}
+            className={cn(
+              "relative inline-flex h-11 items-center px-3 text-sm font-medium transition-colors after:absolute after:bottom-2.5 after:left-3 after:right-3 after:h-px after:origin-left after:bg-primary-600 after:transition-transform after:duration-200 hover:text-foreground hover:after:scale-x-100",
+              becomeExpertActive
+                ? "text-foreground after:scale-x-100"
+                : "text-foreground/70 after:scale-x-0",
+            )}
+          >
+            Become an expert
+          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-1">
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {user ? (
               <>
                 <NotificationBell unreadCount={unreadCount} />
@@ -204,21 +226,25 @@ export function PublicHeader({
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-11 items-center rounded-control px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="inline-flex h-11 items-center px-3 text-sm font-medium text-foreground/70 transition-colors hover:text-foreground"
                 >
-                  Sign in
+                  Log in
                 </Link>
                 <Link
-                  href="/register"
-                  className={buttonClasses({ size: "md", className: "ml-1" })}
+                  href="/experts"
+                  className={buttonClasses({
+                    size: "md",
+                    className: "ml-1 rounded-none px-4",
+                  })}
                 >
-                  Create account
+                  Find an expert
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-1 md:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
             {user ? <NotificationBell unreadCount={unreadCount} /> : null}
             <button
               type="button"
@@ -241,6 +267,9 @@ export function PublicHeader({
         variant="sheet"
       >
         <nav aria-label="Mobile navigation" className="space-y-1">
+          <MobileLink href="/#how-it-works" onNavigate={closeMenu}>
+            How it works
+          </MobileLink>
           <MobileLink
             href="/experts"
             onNavigate={closeMenu}
@@ -248,8 +277,15 @@ export function PublicHeader({
           >
             <span className="inline-flex items-center gap-2.5">
               <Search aria-hidden="true" className="h-4 w-4" />
-              Find experts
+              Explore experts
             </span>
+          </MobileLink>
+          <MobileLink
+            href="/expert/application"
+            onNavigate={closeMenu}
+            active={becomeExpertActive}
+          >
+            Become an expert
           </MobileLink>
 
           {user ? (
@@ -330,14 +366,15 @@ export function PublicHeader({
                   className: "w-full",
                 })}
               >
-                Sign in
+                Log in
               </Link>
               <Link
-                href="/register"
+                href="/experts"
                 onClick={closeMenu}
                 className={buttonClasses({ className: "w-full" })}
               >
-                Create account
+                Find an expert
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>
           )}
