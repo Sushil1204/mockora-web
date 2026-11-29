@@ -42,18 +42,53 @@ const report: FeedbackReport = {
 };
 
 describe("FeedbackReportView", () => {
-  it("shows the genuine average, criterion scores, and written feedback", () => {
+  it("shows the average with its weight and plain-language band", () => {
     render(<FeedbackReportView report={report} title="Your feedback report" />);
 
     expect(
       screen.getByRole("heading", { level: 2, name: "Your feedback report" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("4.5")).toBeInTheDocument();
-    expect(screen.getByText("5 / 5")).toBeInTheDocument();
-    expect(screen.getByText("4 / 5")).toBeInTheDocument();
+    expect(
+      screen.getByText("Weighted average of 2 criteria"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Excellent")).toHaveLength(2);
+    expect(screen.getByText("Strong")).toBeInTheDocument();
+  });
+
+  it("shows every criterion score with evidence and written feedback", () => {
+    render(<FeedbackReportView report={report} title="Your feedback report" />);
+
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Technical knowledge" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
     expect(
       screen.getByText(/explained indexing trade-offs/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/add measurable outcomes/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/practice two more system design/i),
+    ).toBeInTheDocument();
+  });
+
+  it("omits the score block and recommendations when the report has none", () => {
+    render(
+      <FeedbackReportView
+        report={{
+          ...report,
+          averageScore: null,
+          recommendations: null,
+          criteria: [{ ...report.criteria[0], evidenceComment: null }],
+        }}
+        title="Feedback you submitted"
+      />,
+    );
+
+    expect(screen.queryByText(/weighted average/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/practice two more system design/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Evidence")).not.toBeInTheDocument();
   });
 });
