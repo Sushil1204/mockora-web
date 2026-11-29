@@ -426,17 +426,78 @@ export default async function ExpertProfilePage({
             </Card>
           ) : null}
 
-          <div className="flex gap-3 rounded-card border border-border bg-surface-muted p-4 text-xs leading-relaxed text-muted">
-            <CalendarDays
-              aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-primary-700"
-            />
-            <p>
-              Requesting a time does not charge you. A booking is confirmed only
-              after the expert approves it and payment succeeds; payments are
-              not enabled yet.
+          <Card className="p-5 sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-control bg-primary-50 text-primary-700">
+                <CalendarDays aria-hidden="true" className="h-4 w-4" />
+              </span>
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                How booking works
+              </h2>
+            </div>
+            <ol className="mt-4 space-y-3 text-sm leading-relaxed">
+              <li className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-muted"
+                >
+                  1
+                </span>
+                <p className="text-muted">
+                  <span className="font-medium text-foreground">
+                    Send a request.
+                  </span>{" "}
+                  Choose an open time. No payment is taken yet.
+                </p>
+              </li>
+              <li className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-muted"
+                >
+                  2
+                </span>
+                <p className="text-muted">
+                  <span className="font-medium text-foreground">
+                    The expert responds.
+                  </span>{" "}
+                  They have two hours to approve or decline the request.
+                </p>
+              </li>
+              <li className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-muted"
+                >
+                  3
+                </span>
+                <p className="text-muted">
+                  <span className="font-medium text-foreground">
+                    Complete payment.
+                  </span>{" "}
+                  If approved, you have one hour to complete the mock payment.
+                </p>
+              </li>
+              <li className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-muted"
+                >
+                  4
+                </span>
+                <p className="text-muted">
+                  <span className="font-medium text-foreground">
+                    Interview.
+                  </span>{" "}
+                  Join from the booking when the session starts.
+                </p>
+              </li>
+            </ol>
+            <p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted">
+              Mockoraa currently uses mock payments. A booking is confirmed only
+              after the expert approves it and payment succeeds.
             </p>
-          </div>
+          </Card>
         </aside>
       </div>
     </main>

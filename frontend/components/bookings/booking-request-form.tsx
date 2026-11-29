@@ -9,41 +9,16 @@ import { Alert } from "@/components/ui/feedback";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApiError, apiRequest } from "@/lib/api";
-import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
+import {
+  availabilityDayKey,
+  formatAvailabilityDay,
+  formatAvailabilityTime,
+  groupAvailabilitySlots,
+  slotDurationMinutes,
+  summarizeAvailability,
+} from "@/lib/expert-availability";
+import { APP_TIME_ZONE_LABEL } from "@/lib/labels";
 import type { BookingResponse, PublicAvailability } from "@/lib/types";
-
-function dateKey(value: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: APP_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(value));
-
-  const values = Object.fromEntries(
-    parts
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value]),
-  );
-
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
-function formatDay(key: string): string {
-  return new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(`${key}T12:00:00.000Z`));
-}
-
-function formatTime(value: string): string {
-  return new Intl.DateTimeFormat("en", {
-    timeZone: APP_TIME_ZONE,
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
 
 export function BookingRequestForm({
   expertProfileId,
@@ -60,24 +35,14 @@ export function BookingRequestForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const groups = new Map<string, PublicAvailability["slots"]>();
-
-  for (const slot of availability.slots) {
-    const key = dateKey(slot.startsAt);
-    const slots = groups.get(key) ?? [];
-    slots.push(slot);
-    groups.set(key, slots);
-  }
+  const groups = groupAvailabilitySlots(availability.slots);
+  const summary = summarizeAvailability(availability);
 
   const selectedSlot = availability.slots.find(
     (slot) => slot.startsAt === selectedStartsAt,
   );
   const selectedDuration = selectedSlot
-    ? Math.round(
-        (new Date(selectedSlot.endsAt).getTime() -
-          new Date(selectedSlot.startsAt).getTime()) /
-          60_000,
-      )
+    ? slotDurationMinutes(selectedSlot)
     : null;
 
   async function requestBooking() {
@@ -140,22 +105,30 @@ export function BookingRequestForm({
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-muted">
+        {summary.slotCount > 0
+          ? `${summary.slotCount} open ${
+              summary.slotCount === 1 ? "time" : "times"
+            } across ${summary.dayCount} ${
+              summary.dayCount === 1 ? "day" : "days"
+            }. `
+          : ""}
         Times are shown in Indian Standard Time ({APP_TIME_ZONE_LABEL}) and
         require at least {availability.minimumNoticeMinutes / 60} hours&apos;
         notice. No payment is taken when you send the request.
       </p>
 
-      {groups.size === 0 ? (
+      {groups.length === 0 ? (
         <p className="mt-4 rounded-control border border-dashed border-border px-4 py-3 text-sm text-muted">
-          No open times in the next two weeks. Check back soon.
+          No open times in the next two weeks. Check back soon, or view another
+          expert.
         </p>
       ) : (
         <div className="mt-5 max-h-[28rem] space-y-4 overflow-y-auto overscroll-contain pr-1">
-          {[...groups.entries()].map(([key, slots]) => (
-            <div key={key}>
-              <p className="text-xs font-semibold text-muted">
-                {formatDay(key)}
-              </p>
+          {groups.map(({ key, slots }) => (
+            <fieldset key={key}>
+              <legend className="text-xs font-semibold text-muted">
+                {formatAvailabilityDay(key)}
+              </legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {slots.map((slot) => {
                   const selected = selectedStartsAt === slot.startsAt;
@@ -176,12 +149,12 @@ export function BookingRequestForm({
                           "h-11 min-w-16 border-primary-200 px-3 text-xs",
                       })}
                     >
-                      {formatTime(slot.startsAt)}
+                      {formatAvailabilityTime(slot.startsAt)}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </fieldset>
           ))}
         </div>
       )}
@@ -189,11 +162,14 @@ export function BookingRequestForm({
       {selectedSlot ? (
         <div className="mt-5 rounded-control border border-primary-200 bg-primary-50 px-4 py-3 text-sm">
           <p className="font-semibold text-foreground">
-            {formatDay(dateKey(selectedSlot.startsAt))} at{" "}
-            {formatTime(selectedSlot.startsAt)}
+            {formatAvailabilityDay(availabilityDayKey(selectedSlot.startsAt))}{" "}
+            at {formatAvailabilityTime(selectedSlot.startsAt)}
           </p>
           <p className="mt-0.5 text-xs text-muted">
             {selectedDuration} minutes · {APP_TIME_ZONE_LABEL}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Sending the request holds this time while the expert responds.
           </p>
         </div>
       ) : null}

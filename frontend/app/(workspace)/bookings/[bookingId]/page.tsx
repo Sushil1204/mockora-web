@@ -102,8 +102,27 @@ export default async function BookingDetailPage({
 
       {created === "1" ? (
         <Alert variant="success" className="mt-5">
-          Your request has been sent. The expert has up to two hours to respond.
-          This booking is not confirmed yet.
+          <p className="font-semibold">
+            Your request has been sent to {booking.expert.name}. This booking is
+            not confirmed yet.
+          </p>
+          <ol className="mt-2 grid gap-2 text-xs sm:grid-cols-3 sm:gap-4">
+            <li>
+              <span className="font-semibold">1. Expert responds</span>
+              <br />
+              By {formatBookingDateTime(booking.expertResponseDeadline)}.
+            </li>
+            <li>
+              <span className="font-semibold">2. Payment</span>
+              <br />
+              If approved, you have one hour to pay.
+            </li>
+            <li>
+              <span className="font-semibold">3. Confirmed</span>
+              <br />
+              The interview slot is secured after payment.
+            </li>
+          </ol>
         </Alert>
       ) : null}
 
