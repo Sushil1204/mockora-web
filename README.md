@@ -75,8 +75,9 @@ entry, account menu, and workspace switching.
 
 Shared primitives live in `frontend/components/ui/`, and semantic design tokens
 live in `frontend/app/globals.css`. The UI uses `lucide-react` icons and a
-`cn` helper built on `clsx` and `tailwind-merge`. The legacy class constants in
-`frontend/lib/ui.ts` remain only for screens not yet migrated.
+`cn` helper built on `clsx` and `tailwind-merge`. All shells and screens use
+these primitives; the legacy `frontend/lib/ui.ts` bridge was removed in UI
+Sprint 4.
 
 Navigation rules are defined and tested in `frontend/lib/navigation.ts`. The
 workspace provides a skip link, visible focus treatment, native dialog
