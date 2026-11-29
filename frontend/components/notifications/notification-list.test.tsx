@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Notification } from "@/lib/types";
@@ -40,6 +40,33 @@ describe("NotificationList", () => {
     expect(
       screen.getByRole("button", { name: "Mark all as read" }),
     ).toBeEnabled();
+  });
+
+  it("filters the inbox by view", () => {
+    render(
+      <NotificationList
+        initialNotifications={[
+          notification,
+          {
+            ...notification,
+            id: "notification-2",
+            type: "INTERVIEW_REMINDER",
+            title: "Your interview starts soon",
+            isRead: true,
+            readAt: "2026-11-23T11:00:00.000Z",
+          },
+        ]}
+        initialUnreadCount={1}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /reminders/i }));
+
+    expect(screen.getByText("Your interview starts soon")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your booking is confirmed"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 notifications")).toBeInTheDocument();
   });
 
   it("renders the empty state when there are no notifications", () => {

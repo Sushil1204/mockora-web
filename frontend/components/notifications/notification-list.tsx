@@ -25,7 +25,26 @@ import { Card } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { apiRequest } from "@/lib/api";
 import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
+import {
+  filterNotifications,
+  notificationViewCounts,
+  type NotificationView,
+} from "@/lib/notification-inbox";
 import type { Notification, NotificationType } from "@/lib/types";
+
+const viewLabels: Record<NotificationView, string> = {
+  all: "All",
+  unread: "Unread",
+  bookings: "Bookings",
+  reminders: "Reminders",
+};
+
+const viewEmptyCopy: Record<NotificationView, string> = {
+  all: "Booking and interview updates will appear here.",
+  unread: "You have read every notification in this inbox.",
+  bookings: "Approvals, declines, confirmations, and expiries appear here.",
+  reminders: "Payment, interview, and feedback reminders appear here.",
+};
 
 const typeLabels: Record<NotificationType, string> = {
   BOOKING_REQUESTED: "Booking request",
@@ -66,6 +85,9 @@ export function NotificationList({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<NotificationView>("all");
+  const counts = notificationViewCounts(notifications);
+  const visible = filterNotifications(notifications, view);
 
   async function markRead(notification: Notification) {
     if (notification.isRead) {
@@ -190,11 +212,41 @@ export function NotificationList({
             </h2>
           </div>
           <p className="text-xs text-muted" aria-live="polite">
-            {notifications.length === 1
-              ? "1 notification"
-              : `${notifications.length} notifications`}
+            {view === "all"
+              ? notifications.length === 1
+                ? "1 notification"
+                : `${notifications.length} notifications`
+              : `${visible.length} of ${notifications.length} notifications`}
           </p>
         </div>
+
+        <nav
+          aria-label="Notification filters"
+          className="flex flex-wrap gap-1 border-b border-border px-5 py-3 sm:px-6"
+        >
+          {(Object.keys(viewLabels) as NotificationView[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                view === key
+                  ? "bg-primary-600 text-white"
+                  : "text-muted hover:bg-surface-muted hover:text-foreground"
+              }`}
+            >
+              {viewLabels[key]}
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                  view === key ? "bg-white/15" : "bg-surface-muted"
+                }`}
+              >
+                {counts[key]}
+              </span>
+            </button>
+          ))}
+        </nav>
 
         {error ? (
           <div className="p-5 pb-0 sm:px-6">
@@ -202,16 +254,20 @@ export function NotificationList({
           </div>
         ) : null}
 
-        {notifications.length === 0 ? (
+        {visible.length === 0 ? (
           <EmptyState
             icon={<Bell aria-hidden="true" className="h-5 w-5" />}
-            title="No notifications yet"
-            description="Booking and interview updates will appear here."
+            title={
+              notifications.length === 0
+                ? "No notifications yet"
+                : `No ${viewLabels[view].toLowerCase()} notifications`
+            }
+            description={viewEmptyCopy[view]}
             className="m-5 border-0 bg-surface sm:m-6"
           />
         ) : (
           <ul className="divide-y divide-border">
-            {notifications.map((notification) => {
+            {visible.map((notification) => {
               const bookingId =
                 typeof notification.data?.bookingId === "string"
                   ? notification.data.bookingId
