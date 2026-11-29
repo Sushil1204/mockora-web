@@ -28,7 +28,12 @@ export function ExpertCard({ expert }: { expert: PublicExpert }) {
           />
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold tracking-tight text-foreground">
-              {expert.user.name}
+              <Link
+                href={`/experts/${expert.id}`}
+                className="underline-offset-4 hover:text-primary-700 hover:underline"
+              >
+                {expert.user.name}
+              </Link>
             </h2>
             <Badge variant="success" className="mt-1.5 gap-1 px-2 py-0.5">
               <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5" />
@@ -90,6 +95,21 @@ export function ExpertCard({ expert }: { expert: PublicExpert }) {
           </ul>
         ) : null}
 
+        {expert.candidateLevels.length > 0 ? (
+          <p className="mt-3 text-xs leading-relaxed text-muted">
+            Interviews candidates at{" "}
+            <span className="font-medium text-foreground">
+              {expert.candidateLevels
+                .slice(0, 3)
+                .map((level) => level.name)
+                .join(", ")}
+              {expert.candidateLevels.length > 3
+                ? ` +${expert.candidateLevels.length - 3} more`
+                : ""}
+            </span>
+          </p>
+        ) : null}
+
         <div className="mt-auto pt-5">
           <Link
             href={`/experts/${expert.id}`}
@@ -98,7 +118,7 @@ export function ExpertCard({ expert }: { expert: PublicExpert }) {
               className: "w-full group-hover:border-primary-300",
             })}
           >
-            View profile
+            View profile &amp; availability
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>

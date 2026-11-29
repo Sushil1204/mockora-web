@@ -9,15 +9,17 @@ import {
 } from "lucide-react";
 
 import { ExpertCard } from "@/components/marketplace/expert-card";
-import {
-  ExpertFiltersForm,
-  type ExpertFilterValues,
-} from "@/components/marketplace/expert-filters";
+import { ExpertFiltersForm } from "@/components/marketplace/expert-filters";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiRequest } from "@/lib/api";
+import {
+  buildExpertQuery,
+  expertFilterKeys,
+  readExpertFilterValues,
+} from "@/lib/expert-discovery";
 import type { ExpertFilters, PublicExpertListResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -28,49 +30,8 @@ export const metadata: Metadata = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const filterKeys = [
-  "industryId",
-  "specializationId",
-  "interviewTypeId",
-  "jobRoleId",
-  "levelId",
-  "language",
-] as const;
-
 function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function readFilterValues(searchParams: SearchParams): ExpertFilterValues {
-  const values: ExpertFilterValues = {};
-
-  const q = single(searchParams.q)?.trim();
-  if (q) values.q = q.slice(0, 100);
-
-  for (const key of filterKeys) {
-    const value = single(searchParams[key])?.trim();
-    if (value) values[key] = value;
-  }
-
-  return values;
-}
-
-function buildQuery(
-  values: ExpertFilterValues,
-  page?: number,
-): URLSearchParams {
-  const query = new URLSearchParams();
-
-  if (values.q) query.set("q", values.q);
-
-  for (const key of filterKeys) {
-    const value = values[key];
-    if (value) query.set(key, value);
-  }
-
-  if (page && page > 1) query.set("page", String(page));
-
-  return query;
 }
 
 export default async function ExpertsPage({
@@ -79,9 +40,9 @@ export default async function ExpertsPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const values = readFilterValues(params);
+  const values = readExpertFilterValues(params);
   const page = Math.max(1, Number(single(params.page)) || 1);
-  const listQuery = buildQuery(values, page);
+  const listQuery = buildExpertQuery(values, page);
   listQuery.set("limit", "12");
 
   let response: PublicExpertListResponse | null = null;
@@ -99,8 +60,12 @@ export default async function ExpertsPage({
   }
 
   const hasActiveFilters = Boolean(
-    values.q || filterKeys.some((key) => values[key]),
+    values.q || expertFilterKeys.some((key) => values[key]),
   );
+  const firstResult = response
+    ? (response.pagination.page - 1) * response.pagination.limit + 1
+    : 0;
+  const lastResult = response ? firstResult + response.experts.length - 1 : 0;
 
   return (
     <main
@@ -145,13 +110,28 @@ export default async function ExpertsPage({
             <>
               <section aria-labelledby="expert-results" className="mt-10">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2
-                    id="expert-results"
-                    className="text-lg font-semibold text-foreground"
-                  >
-                    {response.pagination.total}{" "}
-                    {response.pagination.total === 1 ? "expert" : "experts"}
-                  </h2>
+                  <div>
+                    <h2
+                      id="expert-results"
+                      className="text-lg font-semibold text-foreground"
+                    >
+                      {response.pagination.total === 0
+                        ? "No experts"
+                        : `${response.pagination.total} ${
+                            response.pagination.total === 1
+                              ? "expert"
+                              : "experts"
+                          }`}
+                      {hasActiveFilters && response.pagination.total > 0
+                        ? " matching your filters"
+                        : ""}
+                    </h2>
+                    {response.experts.length > 0 ? (
+                      <p className="mt-0.5 text-xs text-muted">
+                        Showing {firstResult}–{lastResult}
+                      </p>
+                    ) : null}
+                  </div>
                   <p className="text-sm text-muted" aria-live="polite">
                     Page {response.pagination.page} of{" "}
                     {Math.max(response.pagination.totalPages, 1)}
@@ -191,7 +171,7 @@ export default async function ExpertsPage({
                 >
                   {response.pagination.page > 1 ? (
                     <Link
-                      href={`/experts?${buildQuery(
+                      href={`/experts?${buildExpertQuery(
                         values,
                         response.pagination.page - 1,
                       ).toString()}`}
@@ -209,7 +189,7 @@ export default async function ExpertsPage({
                   </span>
                   {response.pagination.page < response.pagination.totalPages ? (
                     <Link
-                      href={`/experts?${buildQuery(
+                      href={`/experts?${buildExpertQuery(
                         values,
                         response.pagination.page + 1,
                       ).toString()}`}
