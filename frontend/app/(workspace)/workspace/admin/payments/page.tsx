@@ -117,14 +117,24 @@ export default async function AdminPaymentsPage({
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-border text-sm">
+            <table className="min-w-[40rem] divide-y divide-border text-sm">
               <thead className="bg-surface-muted text-left text-overline uppercase text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Payment</th>
-                  <th className="px-4 py-3 font-semibold">Booking</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Created</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Payment
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Booking
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Amount
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Created
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

@@ -613,7 +613,7 @@ function SummaryCell({
       >
         {value}
       </dd>
-      <p className="mt-1 text-xs leading-relaxed text-muted">{detail}</p>
+      <dd className="mt-1 text-xs leading-relaxed text-muted">{detail}</dd>
     </div>
   );
 }

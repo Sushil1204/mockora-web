@@ -27,6 +27,8 @@ export function Avatar({
         src={src}
         alt=""
         aria-hidden="true"
+        loading="lazy"
+        decoding="async"
         className={cn(
           "shrink-0 rounded-full border border-border object-cover",
           sizes[size],
