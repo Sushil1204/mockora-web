@@ -2,6 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter);
+  --font-display: var(--font-manrope);
 
   --color-background: #faf9f6;
   --color-surface: #ffffff;
@@ -43,6 +44,14 @@
   --text-display: clamp(2.5rem, 5vw, 3.5rem);
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -0.035em;
+  --text-hero: clamp(2.9rem, 6.4vw, 5.75rem);
+  --text-hero--line-height: 0.96;
+  --text-hero--letter-spacing: -0.045em;
+  --text-mega: clamp(2.6rem, 5.6vw, 4.75rem);
+  --text-mega--line-height: 1;
+  --text-mega--letter-spacing: -0.04em;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.65;
   --text-page: clamp(1.875rem, 3vw, 2.25rem);
   --text-page--line-height: 1.15;
   --text-page--letter-spacing: -0.025em;
@@ -63,6 +72,32 @@
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-float: landing-float 7s ease-in-out infinite;
+  --animate-float-delayed: landing-float 8.5s ease-in-out 1.2s infinite;
+  --animate-pulse-soft: landing-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes landing-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.35);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 5px rgba(234, 88, 12, 0);
+  }
 }
 
 html {
@@ -81,6 +116,39 @@ body {
 ::selection {
   background-color: var(--color-primary-100);
   color: var(--color-primary-900);
+}
+
+/* Editorial hairline grid used behind the hero composition. */
+.landing-grid {
+  background-image:
+    linear-gradient(to right, rgba(28, 25, 23, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(
+    ellipse 90% 70% at 70% 30%,
+    black 20%,
+    transparent 78%
+  );
+}
+
+.landing-noise {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.16) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 6px 6px;
+}
+
+/* A pointer-tracked sheen for the dark editorial panels. */
+.landing-rule {
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor 12%,
+    currentColor 88%,
+    transparent
+  );
+  opacity: 0.22;
 }
 
 :focus-visible {

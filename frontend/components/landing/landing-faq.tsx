@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+
+const faqs = [
+  {
+    question: "What is Mockoraa?",
+    answer:
+      "Mockoraa connects candidates with experienced industry professionals for one-to-one mock interviews. You choose an expert, book a time, and practise a realistic interview before the one that counts.",
+  },
+  {
+    question: "Who can book a mock interview?",
+    answer:
+      "Anyone can browse the expert marketplace. A candidate account is required to request and book a session, so your booking, payment, and feedback stay in one place.",
+  },
+  {
+    question: "How do I choose an expert?",
+    answer:
+      "Filter the marketplace by industry, role, interview type, candidate level, and language. Every profile shows their professional background, interview expertise, and available times before you request a session.",
+  },
+  {
+    question: "What happens during a mock interview?",
+    answer:
+      "You meet your expert one-to-one in a video session at the booked time. The expert runs the interview for your target role, so the questions and format reflect the role you are preparing for.",
+  },
+  {
+    question: "Will I receive feedback after the session?",
+    answer:
+      "Yes. After a completed session, your expert submits structured feedback covering your strengths, the gaps they noticed, and the areas to work on next. The report is attached to your booking.",
+  },
+  {
+    question: "Can I become an interview expert?",
+    answer:
+      "If you have relevant professional experience, you can apply to join the expert panel. Every application is reviewed by the Mockoraa team before candidates can book you.",
+  },
+  {
+    question: "How do bookings work?",
+    answer:
+      "You request an open time and the expert has two hours to approve or decline. If approved, you complete payment within one hour to confirm the session. Mockoraa currently uses mock payments while the payment flow is being finalised.",
+  },
+];
+
+export function LandingFaq() {
+  const [openIndex, setOpenIndex] = useState(0);
+
+  return (
+    <div className="border-y border-border">
+      {faqs.map((faq, index) => {
+        const open = openIndex === index;
+        const panelId = `landing-faq-panel-${index}`;
+        const triggerId = `landing-faq-trigger-${index}`;
+
+        return (
+          <div
+            key={faq.question}
+            className="border-b border-border last:border-b-0"
+          >
+            <h3>
+              <button
+                type="button"
+                id={triggerId}
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpenIndex(open ? -1 : index)}
+                className="group flex w-full items-start justify-between gap-6 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-4 focus-visible:ring-offset-background sm:py-6"
+              >
+                <span className="flex min-w-0 gap-4">
+                  <span className="mt-0.5 font-display text-xs font-semibold tabular-nums text-terracotta-600">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="font-display text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary-700 sm:text-lg">
+                    {faq.question}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted transition-colors group-hover:border-primary-300 group-hover:text-primary-700"
+                >
+                  <span className="absolute h-px w-3 bg-current" />
+                  <span
+                    className={`absolute h-3 w-px bg-current transition-transform duration-300 ${
+                      open ? "scale-y-0" : "scale-y-100"
+                    }`}
+                  />
+                </span>
+              </button>
+            </h3>
+
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={triggerId}
+              className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+                open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <p
+                  aria-hidden={!open}
+                  className="max-w-2xl pb-6 pl-0 text-sm leading-relaxed text-muted sm:pl-9 sm:text-base"
+                >
+                  {faq.answer}
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
