@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,12 +22,9 @@ type ExperienceEditor = {
   description: string;
 };
 
-let experienceKey = 0;
-
-function createExperience(): ExperienceEditor {
-  experienceKey += 1;
+function createExperience(key: string): ExperienceEditor {
   return {
-    key: `experience-${experienceKey}`,
+    key,
     company: "",
     designation: "",
     startDate: "",
@@ -124,17 +121,18 @@ export function ExpertApplicationForm({
   const [languageCodes, setLanguageCodes] = useState(
     application?.languages.join(", ") ?? "",
   );
+  const nextExperienceKey = useRef(1);
   const [experiences, setExperiences] = useState<ExperienceEditor[]>(
     application && application.experiences.length > 0
-      ? application.experiences.map((experience) => ({
-          key: experience.id ?? `saved-${experience.company}`,
+      ? application.experiences.map((experience, index) => ({
+          key: experience.id ?? `saved-${index}-${experience.company}`,
           company: experience.company,
           designation: experience.designation,
           startDate: experience.startDate,
           endDate: experience.endDate ?? "",
           description: experience.description ?? "",
         }))
-      : [createExperience()],
+      : [createExperience("experience-new-0")],
   );
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -539,7 +537,12 @@ export function ExpertApplicationForm({
             size="sm"
             className="min-h-11"
             onClick={() =>
-              setExperiences((current) => [...current, createExperience()])
+              setExperiences((current) => [
+                ...current,
+                createExperience(
+                  `experience-new-${nextExperienceKey.current++}`,
+                ),
+              ])
             }
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
