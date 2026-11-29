@@ -251,45 +251,85 @@ export default async function BookingDetailPage({
                 </Alert>
               )
             ) : (
-              <Alert variant="info">
-                The interview has ended. Your feedback report will appear here
-                after the expert submits it.
+              <Alert
+                variant="info"
+                title="Feedback is pending"
+                className="mt-6"
+              >
+                The interview has ended. The expert completes the evaluation
+                next, and the full report will appear here once it is submitted.
+                Your review of the expert opens at the same time.
               </Alert>
             )
           ) : null}
 
           {booking.status === "COMPLETED" && feedbackState?.feedback ? (
-            <Card className="p-5 sm:p-6">
-              <FeedbackReportView
-                report={feedbackState.feedback}
-                title={
-                  asExpert ? "Feedback you submitted" : "Your feedback report"
-                }
-              />
-            </Card>
+            <FeedbackReportView
+              report={feedbackState.feedback}
+              title={
+                asExpert ? "Feedback you submitted" : "Your feedback report"
+              }
+            />
           ) : null}
 
           {booking.status === "COMPLETED" && !asExpert && feedbackState ? (
             feedbackState.canReview ? (
               <ReviewForm bookingId={booking.id} />
             ) : feedbackState.review ? (
-              <Alert variant="success">
-                You rated this expert {feedbackState.review.rating} out of 5.
-                Thank you for sharing your experience.
-              </Alert>
+              <Card className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-overline font-semibold uppercase text-terracotta-600">
+                      Your review
+                    </p>
+                    <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+                      You reviewed this expert
+                    </h2>
+                  </div>
+                  <p className="rounded-control border border-success/20 bg-success-soft px-3 py-1.5 text-sm font-semibold text-success">
+                    {feedbackState.review.rating} / 5
+                  </p>
+                </div>
+                {feedbackState.review.comment ? (
+                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">
+                    {feedbackState.review.comment}
+                  </p>
+                ) : null}
+                <p className="mt-3 text-xs text-muted">
+                  Published{" "}
+                  {formatBookingDateTime(feedbackState.review.createdAt)}
+                </p>
+              </Card>
             ) : null
           ) : null}
 
           {booking.status === "COMPLETED" &&
           asExpert &&
           feedbackState?.feedback?.review ? (
-            <Alert variant="info">
-              The candidate rated this interview{" "}
-              {feedbackState.feedback.review.rating} out of 5.
-              {feedbackState.feedback.review.comment
-                ? ` "${feedbackState.feedback.review.comment}"`
-                : ""}
-            </Alert>
+            <Card className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-overline font-semibold uppercase text-terracotta-600">
+                    Candidate review
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+                    How the candidate rated this interview
+                  </h2>
+                </div>
+                <p className="rounded-control border border-success/20 bg-success-soft px-3 py-1.5 text-sm font-semibold text-success">
+                  {feedbackState.feedback.review.rating} / 5
+                </p>
+              </div>
+              {feedbackState.feedback.review.comment ? (
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">
+                  {feedbackState.feedback.review.comment}
+                </p>
+              ) : null}
+              <p className="mt-3 text-xs text-muted">
+                Published{" "}
+                {formatBookingDateTime(feedbackState.feedback.review.createdAt)}
+              </p>
+            </Card>
           ) : null}
         </div>
 

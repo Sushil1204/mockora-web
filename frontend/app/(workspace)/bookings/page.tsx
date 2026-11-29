@@ -55,7 +55,7 @@ const viewCopy: Record<
     eyebrow: "History",
     title: "Past bookings",
     description:
-      "Declined, expired, cancelled, and completed requests, with the reason for each outcome.",
+      "Declined, expired, cancelled, and completed requests with the reason for each outcome. Completed sessions keep the expert's feedback report.",
   },
 };
 
@@ -86,7 +86,7 @@ const emptyCopy: Record<
   past: {
     title: "No past bookings",
     description:
-      "Declined, expired, cancelled, and completed requests are kept here for reference.",
+      "Declined, expired, cancelled, and completed requests are kept here for reference, including any feedback reports.",
   },
 };
 

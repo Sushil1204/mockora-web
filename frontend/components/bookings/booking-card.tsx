@@ -44,7 +44,7 @@ function bookingNote(booking: Booking): string {
   }
 
   if (booking.status === "COMPLETED") {
-    return "The interview is complete and the feedback report has been submitted.";
+    return "The interview is complete. Open the report for scores, written feedback, and the candidate's rating.";
   }
 
   return "Open the booking to see its current status.";
@@ -89,6 +89,12 @@ export function BookingCard({
       : { label: "Candidate", name: booking.candidate.name };
   const date = getDateParts(booking.startsAt);
   const deadline = bookingDeadline(booking);
+  const ctaLabel =
+    booking.status === "COMPLETED"
+      ? "View report"
+      : booking.status === "COMPLETED_PENDING_FEEDBACK" && view === "expert"
+        ? "Submit feedback"
+        : "View booking";
 
   return (
     <Card className="overflow-hidden transition-colors duration-150 hover:border-border-strong">
@@ -160,7 +166,7 @@ export function BookingCard({
                 className: "w-full shrink-0 sm:w-auto",
               })}
             >
-              View booking
+              {ctaLabel}
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
