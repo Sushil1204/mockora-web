@@ -9,10 +9,11 @@ import {
   useCallStateHooks,
   type Call,
   type StreamVideoClient,
-  type StreamVideoParticipant,
 } from "@stream-io/video-react-sdk";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Mic, MicOff, PhoneOff, Users, Video, VideoOff } from "lucide-react";
 
+import { Dialog } from "@/components/ui";
 import { mediaErrorMessage } from "@/lib/media-errors";
 
 export type StreamRoomConnection =
@@ -37,6 +38,8 @@ export function StreamRoom({
   onCallEnded: () => void;
   onLeave: () => void;
 }) {
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
   return (
     <StreamVideo client={client}>
       <StreamCall call={call}>
@@ -46,9 +49,43 @@ export function StreamRoom({
           deviceNotice={deviceNotice}
           onConnectionChange={onConnectionChange}
           onCallEnded={onCallEnded}
-          onLeave={onLeave}
+          onRequestLeave={() => setConfirmLeave(true)}
         />
       </StreamCall>
+
+      <Dialog
+        open={confirmLeave}
+        onOpenChange={setConfirmLeave}
+        title="Leave this interview?"
+        description={`You can rejoin while the room window is still open. ${counterpartName} stays in the room.`}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmLeave(false)}
+              className="inline-flex h-11 items-center justify-center rounded-control border border-border bg-surface px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+            >
+              Stay in interview
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmLeave(false);
+                onLeave();
+              }}
+              className="inline-flex h-11 items-center justify-center rounded-control bg-error px-5 text-sm font-semibold text-white transition-colors hover:bg-[#991b1b]"
+            >
+              Leave interview
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-muted">
+          Leaving stops your camera and microphone. The session stays available
+          on the booking page, and the server still controls whether you can
+          join again.
+        </p>
+      </Dialog>
     </StreamVideo>
   );
 }
@@ -59,14 +96,14 @@ function Room({
   deviceNotice,
   onConnectionChange,
   onCallEnded,
-  onLeave,
+  onRequestLeave,
 }: {
   counterpartName: string;
   userName: string;
   deviceNotice: string | null;
   onConnectionChange: (connection: StreamRoomConnection) => void;
   onCallEnded: () => void;
-  onLeave: () => void;
+  onRequestLeave: () => void;
 }) {
   const {
     useCallCallingState,
@@ -151,193 +188,258 @@ function Room({
   }
 
   return (
-    <>
-      <div className="p-3 sm:p-4">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-          <ParticipantTile
-            participant={remote}
-            label={counterpartName}
-            status={
-              remote
-                ? `${remoteVideoOn ? "Camera on" : "Camera off"} · ${
-                    remoteAudioOn ? "Microphone on" : "Microphone muted"
-                  }`
-                : "Waiting for the other participant"
-            }
-          />
+    <div className="flex flex-1 flex-col">
+      <div className="mx-auto w-full max-w-7xl flex-1 px-3 py-3 sm:px-4 sm:py-4">
+        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-stone-900">
+          <div className="relative aspect-video max-h-[calc(100dvh-15rem)] min-h-[220px] w-full sm:min-h-[320px]">
+            {remote ? (
+              <ParticipantView
+                participant={remote}
+                ParticipantViewUI={null}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm font-semibold text-stone-200">
+                  {initialsFor(counterpartName)}
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-white">
+                    {counterpartName}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-400">
+                    Waiting for the other participant to join…
+                  </p>
+                </div>
+              </div>
+            )}
 
-          <ParticipantTile
-            participant={local}
-            label={`${userName} (you)`}
-            status={`${cameraMuted ? "Camera off" : "Camera on"} · ${
-              microphoneMuted ? "Microphone muted" : "Microphone on"
-            }`}
-            mirror
-          />
+            {remote && !remoteVideoOn ? (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-900/80">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-stone-200">
+                  {initialsFor(counterpartName)}
+                </span>
+                <p className="text-sm font-medium text-white">
+                  {counterpartName}
+                </p>
+                <p className="text-xs text-stone-400">Camera off</p>
+              </div>
+            ) : null}
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/85 to-transparent px-4 pb-3 pt-12">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-white">
+                    {counterpartName}
+                  </p>
+                  <p className="text-xs text-stone-300">
+                    {remote
+                      ? `${remoteVideoOn ? "Camera on" : "Camera off"} · ${
+                          remoteAudioOn ? "Microphone on" : "Microphone muted"
+                        }`
+                      : "Not joined yet"}
+                  </p>
+                </div>
+                {!remoteAudioOn && remote ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-stone-950/70 px-2 py-1 text-[11px] font-medium text-stone-300">
+                    <MicOff aria-hidden="true" className="h-3 w-3" />
+                    Muted
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="absolute bottom-3 right-3 w-28 overflow-hidden rounded-lg border border-white/20 bg-stone-950 shadow-lg sm:w-44">
+              <div className="relative aspect-video">
+                {local ? (
+                  <ParticipantView
+                    participant={local}
+                    ParticipantViewUI={null}
+                    mirror
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+                {!local || cameraMuted ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-stone-950/90 text-center">
+                    <VideoOff
+                      aria-hidden="true"
+                      className="h-4 w-4 text-stone-400"
+                    />
+                    <p className="px-1 text-[11px] font-medium text-stone-300">
+                      Camera off
+                    </p>
+                  </div>
+                ) : null}
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-stone-950/70 px-2 py-1">
+                  <p className="truncate text-[11px] font-medium text-white">
+                    You
+                  </p>
+                  {microphoneMuted ? (
+                    <>
+                      <MicOff
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-stone-300"
+                      />
+                      <span className="sr-only">Your microphone is muted</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic
+                        aria-hidden="true"
+                        className="h-3 w-3 shrink-0 text-success"
+                      />
+                      <span className="sr-only">Your microphone is on</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <ParticipantsAudio participants={participants} />
       </div>
 
-      <div className="border-t border-border px-5 py-4 sm:px-6">
-        {reconnecting ? (
-          <p className="mb-3 rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-sm text-warning">
-            Network interrupted. Reconnecting now — keep this tab open.
-          </p>
-        ) : null}
-
-        {failed ? (
-          <div className="mb-3 rounded-lg border border-error/20 bg-error-soft px-3 py-2 text-sm text-error">
-            <p>
-              The video connection was lost. Check your network, then leave and
-              rejoin while the join window is still open.
+      <div className="border-t border-white/10 bg-stone-950 px-4 py-4 sm:px-6">
+        <div className="mx-auto w-full max-w-4xl">
+          {reconnecting ? (
+            <p className="mb-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+              Network interrupted. Reconnecting now — keep this tab open.
             </p>
+          ) : null}
+
+          {failed ? (
+            <div className="mb-3 rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-sm text-error">
+              <p>
+                The video connection was lost. Check your network, then leave
+                and rejoin while the join window is still open.
+              </p>
+              <button
+                type="button"
+                onClick={onRequestLeave}
+                className="mt-2 min-h-11 text-xs font-semibold underline underline-offset-2"
+              >
+                Leave and rejoin
+              </button>
+            </div>
+          ) : null}
+
+          {deviceNotice || deviceError ? (
+            <div className="mb-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+              <p>{deviceError ?? deviceNotice}</p>
+              <p className="mt-1 text-xs">
+                Check your browser site permissions, close other apps using the
+                camera, and try the control again.
+              </p>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <ControlButton
+              label={microphoneMuted ? "Unmute microphone" : "Mute microphone"}
+              icon={
+                microphoneMuted ? (
+                  <MicOff aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Mic aria-hidden="true" className="h-5 w-5" />
+                )
+              }
+              active={!microphoneMuted}
+              busy={busyMicrophone || microphonePending}
+              onClick={() => void toggleMicrophone()}
+            />
+            <ControlButton
+              label={cameraMuted ? "Turn camera on" : "Turn camera off"}
+              icon={
+                cameraMuted ? (
+                  <VideoOff aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Video aria-hidden="true" className="h-5 w-5" />
+                )
+              }
+              active={!cameraMuted}
+              busy={busyCamera || cameraPending}
+              onClick={() => void toggleCamera()}
+            />
             <button
               type="button"
-              onClick={onLeave}
-              className="mt-2 text-xs font-semibold underline underline-offset-2"
+              onClick={onRequestLeave}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-error px-5 text-sm font-semibold text-white transition-colors hover:bg-[#991b1b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950"
             >
-              Leave and rejoin
+              <PhoneOff aria-hidden="true" className="h-5 w-5" />
+              <span>Leave</span>
             </button>
           </div>
-        ) : null}
 
-        {deviceNotice ? (
-          <div className="mb-3 rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-sm text-warning">
-            <p>{deviceNotice}</p>
-            <p className="mt-1 text-xs">
-              Check your browser site permissions, close other apps using the
-              camera, and try the control again.
-            </p>
-          </div>
-        ) : null}
-
-        {deviceError ? (
-          <div className="mb-3 rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-sm text-warning">
-            <p>{deviceError}</p>
-            <p className="mt-1 text-xs">
-              Check your browser site permissions, close other apps using the
-              camera, and try the control again.
-            </p>
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void toggleMicrophone()}
-            disabled={busyMicrophone || microphonePending}
-            aria-pressed={!microphoneMuted}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busyMicrophone || microphonePending
-              ? "Updating…"
-              : microphoneMuted
-                ? "Unmute microphone"
-                : "Mute microphone"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void toggleCamera()}
-            disabled={busyCamera || cameraPending}
-            aria-pressed={!cameraMuted}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-primary-300 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busyCamera || cameraPending
-              ? "Updating…"
-              : cameraMuted
-                ? "Turn camera on"
-                : "Turn camera off"}
-          </button>
-          <button
-            type="button"
-            onClick={onLeave}
-            className="ml-auto inline-flex h-10 items-center justify-center rounded-lg border border-error/30 bg-error-soft px-4 text-xs font-semibold text-error transition-colors hover:bg-error/10"
-          >
-            Leave interview
-          </button>
-        </div>
-
-        <div className="mt-4 border-t border-border pt-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Participants
-          </h2>
-          {participants.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Connecting participants…</p>
-          ) : (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {participants.map((participant) => (
-                <li
-                  key={participant.sessionId}
-                  className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-foreground"
-                >
-                  <span className="font-medium">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-xs text-stone-400 sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Users aria-hidden="true" className="h-3.5 w-3.5" />
+                In this room
+              </span>
+              {participants.length === 0 ? (
+                <span>Connecting participants…</span>
+              ) : (
+                participants.map((participant) => (
+                  <span
+                    key={participant.sessionId}
+                    className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-stone-200"
+                  >
                     {participant.isLocalParticipant
-                      ? userName
+                      ? `${userName} (you)`
                       : participant.name || counterpartName}
                   </span>
-                  {participant.isLocalParticipant ? " (you)" : ""}
-                  <span className="text-muted">
-                    {" · "}
-                    {participant.isLocalParticipant
-                      ? microphoneMuted
-                        ? "Muted"
-                        : "Audio on"
-                      : hasLiveTrack(participant.audioStream)
-                        ? "Audio on"
-                        : "Muted"}
-                    {participant.isLocalParticipant
-                      ? cameraMuted
-                        ? " · Video off"
-                        : " · Video on"
-                      : hasLiveTrack(participant.videoStream)
-                        ? " · Video on"
-                        : " · Video off"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            Recording is disabled for this interview. The room remains open
-            until the scheduled join window closes.
-          </p>
+                ))
+              )}
+            </div>
+            <p>
+              Recording is off. The server closes the room at the end of the
+              window.
+            </p>
+          </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-function ParticipantTile({
-  participant,
+function ControlButton({
   label,
-  status,
-  mirror = false,
+  icon,
+  active,
+  busy,
+  onClick,
 }: {
-  participant: StreamVideoParticipant | undefined;
   label: string;
-  status: string;
-  mirror?: boolean;
+  icon: ReactNode;
+  active: boolean;
+  busy: boolean;
+  onClick: () => void;
 }) {
   return (
-    <div className="relative aspect-video overflow-hidden rounded-xl bg-stone-900 lg:aspect-auto lg:min-h-48">
-      {participant ? (
-        <ParticipantView
-          participant={participant}
-          ParticipantViewUI={null}
-          mirror={mirror}
-          className="h-full w-full"
-        />
-      ) : (
-        <div className="flex h-full min-h-48 items-center justify-center px-4 text-center text-sm text-stone-400">
-          Waiting for the other participant…
-        </div>
-      )}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/80 to-transparent px-3 pb-3 pt-10">
-        <p className="text-sm font-medium text-white">{label}</p>
-        <p className="text-xs text-stone-300">{status}</p>
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className="inline-flex h-12 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white transition-colors hover:border-white/25 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-950 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {icon}
+      <span className="hidden sm:inline">{busy ? "Updating…" : label}</span>
+    </button>
+  );
+}
+
+function initialsFor(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "?"
   );
 }
 
