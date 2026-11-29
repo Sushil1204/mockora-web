@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { BookingActions } from "@/components/bookings/booking-actions";
+import { BookingStatePanel } from "@/components/bookings/booking-state-panel";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { MockPaymentPanel } from "@/components/bookings/mock-payment-panel";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
@@ -215,53 +216,13 @@ export default async function BookingDetailPage({
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-4">
-          {booking.status === "PENDING_EXPERT_APPROVAL" ? (
-            <Alert variant="warning">
-              {asExpert
-                ? `This request is waiting for your response by ${formatBookingDateTime(
-                    booking.expertResponseDeadline,
-                  )}.`
-                : `Waiting for the expert to respond by ${formatBookingDateTime(
-                    booking.expertResponseDeadline,
-                  )}.`}
-            </Alert>
-          ) : null}
-
-          {booking.status === "APPROVED_PENDING_PAYMENT" &&
-          booking.paymentDeadline ? (
-            <Alert variant="info">
-              <p>
-                Approved. Payment is required by{" "}
-                {formatBookingDateTime(booking.paymentDeadline)}.
-              </p>
-              <p className="mt-1 text-xs">
-                {asExpert
-                  ? "The candidate has one hour from approval to complete payment."
-                  : "Complete the mock payment below before the deadline. This booking is not confirmed until payment succeeds."}
-              </p>
-            </Alert>
-          ) : null}
+          <BookingStatePanel
+            booking={booking}
+            perspective={asExpert ? "expert" : "candidate"}
+          />
 
           {booking.status === "APPROVED_PENDING_PAYMENT" && !asExpert ? (
             <MockPaymentPanel bookingId={booking.id} />
-          ) : null}
-
-          {booking.status === "CONFIRMED" ? (
-            <Alert variant="success">
-              {asExpert
-                ? "This booking is confirmed and the interview slot is secured."
-                : "Mock payment successful. Your booking is confirmed and no real payment was collected."}
-              {booking.confirmedAt
-                ? ` Confirmed ${formatBookingDateTime(booking.confirmedAt)}.`
-                : ""}
-            </Alert>
-          ) : null}
-
-          {booking.status === "IN_PROGRESS" ? (
-            <Alert variant="info">
-              This interview is in progress. Rejoin here if you lose your
-              connection before the join window closes.
-            </Alert>
           ) : null}
 
           {booking.status === "CONFIRMED" ||
@@ -270,27 +231,6 @@ export default async function BookingDetailPage({
               bookingId={booking.id}
               interview={interview?.interview ?? null}
             />
-          ) : null}
-
-          {booking.status === "EXPIRED" ? (
-            <Alert variant="warning">
-              Booking expired. The time limit to complete this step has passed.
-              Please book another session.
-            </Alert>
-          ) : null}
-
-          {booking.status === "DECLINED" ? (
-            <Alert variant="danger">
-              {booking.history.at(-1)?.reason ??
-                "The expert declined this booking request."}
-            </Alert>
-          ) : null}
-
-          {booking.status === "PENDING_EXPERT_APPROVAL" && !asExpert ? (
-            <p className="px-1 text-xs leading-relaxed text-muted">
-              You will see the expert&apos;s response here. The slot is held
-              while the request is waiting.
-            </p>
           ) : null}
 
           {asExpert && booking.status === "PENDING_EXPERT_APPROVAL" ? (

@@ -49,6 +49,7 @@ describe("BookingCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Awaiting expert approval")).toBeInTheDocument();
     expect(screen.getByText(/not confirmed yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Expert response deadline:")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /view booking/i })).toHaveAttribute(
       "href",
       "/bookings/booking-1",

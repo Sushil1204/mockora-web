@@ -4,28 +4,20 @@ import { ArrowRight, Clock3 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  APP_TIME_ZONE,
-  APP_TIME_ZONE_LABEL,
-  formatBookingDateTime,
-} from "@/lib/labels";
+import { bookingDeadline } from "@/lib/booking-journey";
+import { APP_TIME_ZONE, APP_TIME_ZONE_LABEL } from "@/lib/labels";
 import type { Booking } from "@/lib/types";
 
+import { BookingCountdown } from "./booking-countdown";
 import { BookingStatusBadge } from "./booking-status-badge";
 
 function bookingNote(booking: Booking): string {
   if (booking.status === "PENDING_EXPERT_APPROVAL") {
-    return `The expert has until ${formatBookingDateTime(
-      booking.expertResponseDeadline,
-    )} to respond. This request is not confirmed yet.`;
+    return "The expert has two hours to respond. This request is not confirmed yet.";
   }
 
   if (booking.status === "APPROVED_PENDING_PAYMENT") {
-    return booking.paymentDeadline
-      ? `Payment is required by ${formatBookingDateTime(
-          booking.paymentDeadline,
-        )}. This booking is not confirmed until payment succeeds.`
-      : "Payment is required. This booking is not confirmed until payment succeeds.";
+    return "Payment is required within one hour of approval. This booking is not confirmed until payment succeeds.";
   }
 
   if (booking.status === "EXPIRED") {
@@ -96,6 +88,7 @@ export function BookingCard({
       ? { label: "Expert", name: booking.expert.name }
       : { label: "Candidate", name: booking.candidate.name };
   const date = getDateParts(booking.startsAt);
+  const deadline = bookingDeadline(booking);
 
   return (
     <Card className="overflow-hidden transition-colors duration-150 hover:border-border-strong">
@@ -148,9 +141,18 @@ export function BookingCard({
           </dl>
 
           <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-xl text-sm leading-relaxed text-muted">
-              {bookingNote(booking)}
-            </p>
+            <div className="max-w-xl">
+              <p className="text-sm leading-relaxed text-muted">
+                {bookingNote(booking)}
+              </p>
+              {deadline ? (
+                <BookingCountdown
+                  deadline={deadline.at}
+                  label={deadline.label}
+                  className="mt-2 text-muted"
+                />
+              ) : null}
+            </div>
             <Link
               href={`/bookings/${booking.id}`}
               className={buttonClasses({
