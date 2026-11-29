@@ -1,13 +1,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Call, StreamVideoClient } from "@stream-io/video-react-sdk";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Headphones,
+  Lock,
+  Mic,
+  RefreshCw,
+  ShieldCheck,
+  Video,
+  WifiOff,
+} from "lucide-react";
 
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatBookingDateTime } from "@/lib/labels";
 import { mediaErrorMessage } from "@/lib/media-errors";
+import {
+  interviewDurationMinutes,
+  interviewUnavailableMessage,
+} from "@/lib/interview-room";
 import type {
   InterviewState,
   InterviewTokenResponse,
@@ -15,6 +38,7 @@ import type {
 } from "@/lib/types";
 import { buttonClasses } from "@/components/ui";
 
+import { InterviewTimer } from "./interview-timer";
 import type { StreamRoomConnection } from "./stream-room";
 
 const StreamRoom = dynamic(
@@ -35,11 +59,13 @@ export function InterviewRoom({
   bookingId,
   counterpartName,
   user,
+  isExpert,
   initialInterview,
 }: {
   bookingId: string;
   counterpartName: string;
   user: PublicUser;
+  isExpert: boolean;
   initialInterview: InterviewState | null;
 }) {
   const router = useRouter();
@@ -211,27 +237,37 @@ export function InterviewRoom({
   const blocked = interview !== null && !interview.canJoin && stage === "ready";
 
   return (
-    <section className="rounded-2xl border border-border bg-surface shadow-card">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta-600">
-            Mock interview
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-            {counterpartName}
-          </h1>
-          {interview ? (
-            <p className="mt-1 text-sm text-muted">
-              {formatBookingDateTime(interview.booking.startsAt)}
-              {" · "}
-              {interview.booking.id.slice(0, 8)}
+    <section className="flex flex-1 flex-col bg-stone-950 text-white">
+      <header className="border-b border-white/10 bg-stone-950/95 px-4 py-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta-300">
+              Mock interview
             </p>
-          ) : null}
+            <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              {counterpartName}
+            </h1>
+            {interview ? (
+              <p className="mt-1 text-xs text-stone-400 sm:text-sm">
+                {formatBookingDateTime(interview.booking.startsAt)}
+                {" · "}
+                {interviewDurationMinutes(interview)} minutes
+              </p>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-3">
+            {connected && interview ? (
+              <InterviewTimer
+                startedAt={interview.startedAt}
+                scheduledStartsAt={interview.booking.startsAt}
+              />
+            ) : null}
+            <ConnectionPill connection={connection} stage={stage} />
+          </div>
         </div>
-        <ConnectionPill connection={connection} stage={stage} />
-      </div>
+      </header>
 
-      <div className="relative overflow-hidden bg-stone-950">
+      <div className="flex flex-1 flex-col">
         {connected && client && call ? (
           <StreamRoom
             client={client}
@@ -243,31 +279,31 @@ export function InterviewRoom({
             onCallEnded={handleCallEnded}
             onLeave={() => void leaveInterview()}
           />
+        ) : stage === "left" ? (
+          <div className="mx-auto flex w-full max-w-3xl flex-1 items-center px-4 py-8 sm:px-6 sm:py-12">
+            <CompletionScreen
+              bookingId={bookingId}
+              interview={interview}
+              notice={notice}
+              isExpert={isExpert}
+              onRejoin={() => void joinInterview()}
+            />
+          </div>
         ) : (
-          <div className="flex min-h-[340px] items-center justify-center p-4 backdrop-blur-sm sm:min-h-[440px]">
-            <div className="w-full max-w-lg rounded-2xl border border-stone-700 bg-stone-900 p-6 text-center shadow-dialog">
-              <RoomGate
-                interview={interview}
-                counterpartName={counterpartName}
-                stage={stage}
-                joining={joining}
-                joinError={joinError}
-                blocked={blocked}
-                onJoin={() => void joinInterview()}
-                onRefresh={() => router.refresh()}
-              />
-            </div>
+          <div className="mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-6 sm:px-6 sm:py-10">
+            <RoomGate
+              interview={interview}
+              counterpartName={counterpartName}
+              stage={stage}
+              joining={joining}
+              joinError={joinError}
+              blocked={blocked}
+              onJoin={() => void joinInterview()}
+              onRefresh={() => router.refresh()}
+            />
           </div>
         )}
       </div>
-
-      {notice && !connected ? (
-        <div className="border-t border-border px-5 py-4 sm:px-6">
-          <p className="rounded-lg border border-info/20 bg-info-soft px-3 py-2 text-sm text-info">
-            {notice}
-          </p>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -293,73 +329,42 @@ function RoomGate({
 }) {
   if (!interview) {
     return (
-      <>
-        <h2 className="text-lg font-semibold text-white">
-          We could not confirm access
-        </h2>
-        <p className="mt-2 text-sm text-stone-300">
-          Refresh the page to request the room state again. No booking changes
-          were made.
-        </p>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className={buttonClasses({ className: "mt-5" })}
-        >
+      <StatusCard
+        icon={<WifiOff aria-hidden="true" className="h-6 w-6" />}
+        title="We could not confirm access"
+        description="Refresh the page to request the room state again. No booking changes were made."
+        tone="warning"
+      >
+        <button type="button" onClick={onRefresh} className={buttonClasses()}>
           Refresh access
         </button>
-      </>
-    );
-  }
-
-  if (blocked) {
-    return (
-      <>
-        <h2 className="text-lg font-semibold text-white">
-          The room is not open yet
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-300">
-          {blockedMessage(interview)}
-        </p>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className={buttonClasses({
-            variant: "secondary",
-            className:
-              "mt-5 border-stone-600 bg-stone-800 text-white hover:border-stone-500 hover:bg-stone-700",
-          })}
-        >
-          Refresh access
-        </button>
-      </>
+      </StatusCard>
     );
   }
 
   if (stage === "connecting" || joining) {
     return (
-      <>
-        <h2 className="text-lg font-semibold text-white">
-          Connecting to the interview…
-        </h2>
-        <p className="mt-2 text-sm text-stone-300" aria-live="polite">
-          Validating your access, preparing your devices, and joining the
-          session.
+      <StatusCard
+        icon={<Video aria-hidden="true" className="h-6 w-6" />}
+        title="Connecting to the interview…"
+        description="Validating your access, preparing your devices, and joining the session."
+      >
+        <p className="text-sm text-stone-400">
+          Allow camera and microphone access if your browser asks.
         </p>
-      </>
+      </StatusCard>
     );
   }
 
   if (stage === "error") {
     return (
-      <>
-        <h2 className="text-lg font-semibold text-white">
-          The interview room could not start
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-300">
-          {joinError ?? "Check your connection and try again."}
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-3">
+      <StatusCard
+        icon={<WifiOff aria-hidden="true" className="h-6 w-6" />}
+        title="The interview room could not start"
+        description={joinError ?? "Check your connection and try again."}
+        tone="warning"
+      >
+        <div className="flex flex-wrap justify-center gap-3">
           <button type="button" onClick={onJoin} className={buttonClasses()}>
             Try again
           </button>
@@ -369,86 +374,307 @@ function RoomGate({
             className={buttonClasses({
               variant: "secondary",
               className:
-                "border-stone-600 bg-stone-800 text-white hover:border-stone-500 hover:bg-stone-700",
+                "border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10",
             })}
           >
             Refresh access
           </button>
         </div>
-      </>
+      </StatusCard>
     );
   }
 
-  if (stage === "left") {
+  if (blocked) {
     return (
-      <>
-        <h2 className="text-lg font-semibold text-white">
-          You left the interview
-        </h2>
-        <p className="mt-2 text-sm text-stone-300">
-          You can rejoin while the server-validated join window is still open.
-        </p>
+      <StatusCard
+        icon={<Lock aria-hidden="true" className="h-6 w-6" />}
+        title="The room is not open yet"
+        description={interviewUnavailableMessage(
+          interview,
+          formatBookingDateTime,
+        )}
+        tone="warning"
+      >
         <button
           type="button"
-          onClick={onJoin}
-          className={buttonClasses({ className: "mt-5" })}
+          onClick={onRefresh}
+          className={buttonClasses({
+            variant: "secondary",
+            className:
+              "border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10",
+          })}
         >
-          Rejoin interview
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
+          Refresh access
         </button>
-      </>
+      </StatusCard>
     );
   }
 
   return (
-    <>
-      <h2 className="text-lg font-semibold text-white">
-        Ready to join your interview?
-      </h2>
-      <p className="mt-2 text-sm leading-relaxed text-stone-300">
-        Only you and {counterpartName} can enter this booking&apos;s room. Your
-        browser will ask for microphone and camera permission.
-      </p>
-      <p className="mt-2 text-xs text-stone-400">
-        Join window closes{" "}
-        {formatBookingDateTime(interview.joinWindow.closesAt)}.
-      </p>
-      <button
-        type="button"
-        onClick={onJoin}
-        className={buttonClasses({ className: "mt-5" })}
-      >
-        Join with microphone and camera
-      </button>
-    </>
+    <div className="grid w-full gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-6">
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta-300">
+          Waiting room
+        </p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+          Get ready to meet {counterpartName}
+        </h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-stone-300">
+          Take a minute to check your setup. The room is private to the two of
+          you and recording stays off.
+        </p>
+
+        <dl className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-3">
+          <SessionFact
+            icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />}
+            label="Session"
+            value={formatBookingDateTime(interview.booking.startsAt)}
+          />
+          <SessionFact
+            icon={<Clock3 aria-hidden="true" className="h-4 w-4" />}
+            label="Duration"
+            value={`${interviewDurationMinutes(interview)} minutes`}
+          />
+          <SessionFact
+            icon={<ShieldCheck aria-hidden="true" className="h-4 w-4" />}
+            label="Room"
+            value={`Private · ${interview.booking.id.slice(0, 8)}`}
+          />
+        </dl>
+
+        <h3 className="mt-6 text-sm font-semibold text-white">
+          Before you join
+        </h3>
+        <ul className="mt-3 space-y-3">
+          <ChecklistItem
+            icon={<Mic aria-hidden="true" className="h-4 w-4" />}
+            title="Allow camera and microphone"
+            description="Your browser asks for permission when you join. If you blocked it earlier, re-enable access in the site settings."
+          />
+          <ChecklistItem
+            icon={<Headphones aria-hidden="true" className="h-4 w-4" />}
+            title="Use headphones in a quiet space"
+            description="A quiet room and headphones keep echo and background noise out of the conversation."
+          />
+          <ChecklistItem
+            icon={<Clock3 aria-hidden="true" className="h-4 w-4" />}
+            title="Join a few minutes early"
+            description={`The room is open until ${formatBookingDateTime(
+              interview.joinWindow.closesAt,
+            )}. After that the join window closes on the server.`}
+          />
+        </ul>
+      </section>
+
+      <section className="flex flex-col rounded-2xl border border-white/10 bg-stone-900 p-5 shadow-dialog sm:p-7">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-success">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-2 rounded-full bg-success"
+          />
+          Ready to join
+        </div>
+        <h2 className="mt-3 text-xl font-semibold text-white">
+          Only you and {counterpartName} can enter
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-stone-300">
+          Your camera and microphone start when you join. You can mute either
+          one at any time from the controls.
+        </p>
+
+        <dl className="mt-5 space-y-2 border-y border-white/10 py-4 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-stone-400">Room opened</dt>
+            <dd className="text-right text-stone-200">
+              {formatBookingDateTime(interview.joinWindow.opensAt)}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-stone-400">Join window closes</dt>
+            <dd className="text-right text-stone-200">
+              {formatBookingDateTime(interview.joinWindow.closesAt)}
+            </dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={onJoin}
+          className={buttonClasses({ size: "lg", className: "mt-6 w-full" })}
+        >
+          <Video aria-hidden="true" className="h-5 w-5" />
+          Join with camera and microphone
+        </button>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className={buttonClasses({
+            variant: "ghost",
+            className:
+              "mt-2 w-full text-stone-300 hover:bg-white/10 hover:text-white",
+          })}
+        >
+          <RefreshCw aria-hidden="true" className="h-4 w-4" />
+          Refresh room status
+        </button>
+
+        <p className="mt-auto pt-5 text-xs leading-relaxed text-stone-400">
+          Browsers only share your camera and microphone after you confirm. The
+          server validates the join window before it issues a room token.
+        </p>
+      </section>
+    </div>
   );
 }
 
-function blockedMessage(interview: InterviewState): string {
-  if (interview.unavailableReason === "NOT_CONFIGURED") {
-    return "Video interviews are not configured for this environment. Ask the administrator to set the Stream API key and secret.";
-  }
+function CompletionScreen({
+  bookingId,
+  interview,
+  notice,
+  isExpert,
+  onRejoin,
+}: {
+  bookingId: string;
+  interview: InterviewState | null;
+  notice: string | null;
+  isExpert: boolean;
+  onRejoin: () => void;
+}) {
+  return (
+    <div className="w-full text-center">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-success/30 bg-success/10 text-success">
+        <CheckCircle2 aria-hidden="true" className="h-7 w-7" />
+      </span>
+      <h2 className="mt-4 text-2xl font-semibold tracking-tight text-white">
+        Interview finished
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-stone-300">
+        {notice ?? "You left the interview."} You can close this tab, or return
+        to the booking for the latest status.
+      </p>
 
-  if (interview.unavailableReason === "NOT_CONFIRMED") {
-    return "This booking is not confirmed. The interview room becomes available after payment succeeds.";
-  }
+      {interview ? (
+        <dl className="mx-auto mt-6 grid max-w-xl grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 text-left sm:grid-cols-2">
+          <SessionFact
+            icon={<CalendarDays aria-hidden="true" className="h-4 w-4" />}
+            label="Session"
+            value={formatBookingDateTime(interview.booking.startsAt)}
+          />
+          <SessionFact
+            icon={<Clock3 aria-hidden="true" className="h-4 w-4" />}
+            label="Scheduled length"
+            value={`${interviewDurationMinutes(interview)} minutes`}
+          />
+        </dl>
+      ) : null}
 
-  if (interview.unavailableReason === "NOT_OPEN") {
-    return `The room opens at ${formatBookingDateTime(
-      interview.joinWindow.opensAt,
-    )} and closes at ${formatBookingDateTime(interview.joinWindow.closesAt)}.`;
-  }
+      <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
+        <Link
+          href={`/bookings/${bookingId}`}
+          className={buttonClasses({ className: "w-full sm:w-auto" })}
+        >
+          Return to booking
+        </Link>
+        {interview?.canJoin ? (
+          <button
+            type="button"
+            onClick={onRejoin}
+            className={buttonClasses({
+              variant: "secondary",
+              className:
+                "w-full border-white/15 bg-white/5 text-white hover:border-white/25 hover:bg-white/10 sm:w-auto",
+            })}
+          >
+            Rejoin interview
+          </button>
+        ) : null}
+      </div>
 
-  if (interview.unavailableReason === "WINDOW_CLOSED") {
-    return `The join window closed at ${formatBookingDateTime(
-      interview.joinWindow.closesAt,
-    )}.`;
-  }
+      <p className="mx-auto mt-5 max-w-md text-xs leading-relaxed text-stone-400">
+        {isExpert
+          ? "You can submit your interview feedback from the booking page when you are ready."
+          : "Your expert's feedback will appear on the booking page once it is submitted."}
+      </p>
+    </div>
+  );
+}
 
-  if (interview.unavailableReason === "ENDED") {
-    return "This interview session has ended.";
-  }
+function StatusCard({
+  icon,
+  title,
+  description,
+  tone = "neutral",
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  tone?: "neutral" | "warning";
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-lg rounded-2xl border border-white/10 bg-stone-900 p-6 text-center shadow-dialog sm:p-8">
+      <span
+        className={
+          tone === "warning"
+            ? "mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-warning/30 bg-warning/10 text-warning"
+            : "mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/5 text-stone-200"
+        }
+      >
+        {icon}
+      </span>
+      <h2 className="mt-4 text-lg font-semibold text-white">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-stone-300">
+        {description}
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>
+    </div>
+  );
+}
 
-  return "The interview room is not available right now.";
+function SessionFact({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="bg-stone-950/60 px-4 py-3">
+      <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+        {icon}
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm font-medium text-white">{value}</dd>
+    </div>
+  );
+}
+
+function ChecklistItem({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-terracotta-300">
+        {icon}
+      </span>
+      <div>
+        <p className="text-sm font-medium text-white">{title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-stone-400">
+          {description}
+        </p>
+      </div>
+    </li>
+  );
 }
 
 function ConnectionPill({
@@ -466,17 +692,19 @@ function ConnectionPill({
         : stage === "connecting"
           ? "Connecting"
           : stage === "left"
-            ? "Left"
+            ? "Ended"
             : stage === "error"
               ? "Unavailable"
               : "Not joined";
 
   const style =
     stage === "connected" && connection === "reconnecting"
-      ? "border-warning/20 bg-warning-soft text-warning"
+      ? "border-warning/40 bg-warning/10 text-warning"
       : stage === "connected"
-        ? "border-success/20 bg-success-soft text-success"
-        : "border-border bg-surface-muted text-muted";
+        ? "border-success/40 bg-success/10 text-success"
+        : stage === "left" || stage === "error"
+          ? "border-white/10 bg-white/5 text-stone-300"
+          : "border-white/10 bg-white/5 text-stone-300";
 
   return (
     <span

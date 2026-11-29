@@ -5,7 +5,6 @@ import { notFound, redirect } from "next/navigation";
 import { InterviewRoom } from "@/components/interviews/interview-room";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
 import type { BookingResponse, InterviewStateResponse } from "@/lib/types";
-import { buttonClasses } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Interview room",
@@ -47,23 +46,25 @@ export default async function InterviewRoomPage({
   return (
     <main
       id="main-content"
-      className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
+      className="flex flex-1 flex-col bg-stone-950"
       tabIndex={-1}
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/bookings/${booking.id}`}
-          className="text-sm font-medium text-primary-700 hover:underline"
-        >
-          ← Back to booking
-        </Link>
-        <p className="text-sm text-muted">
-          {booking.viewer.isExpert
-            ? booking.candidate.name
-            : booking.expert.name}
-          {" · "}
-          {booking.durationMinutes} minutes
-        </p>
+      <div className="border-b border-white/10 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2">
+          <Link
+            href={`/bookings/${booking.id}`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-stone-300 transition-colors hover:text-white"
+          >
+            ← Back to booking
+          </Link>
+          <p className="text-xs text-stone-400">
+            {booking.viewer.isExpert
+              ? booking.candidate.name
+              : booking.expert.name}
+            {" · "}
+            {booking.durationMinutes} minute session
+          </p>
+        </div>
       </div>
 
       <InterviewRoom
@@ -72,17 +73,9 @@ export default async function InterviewRoomPage({
           booking.viewer.isExpert ? booking.candidate.name : booking.expert.name
         }
         user={user}
+        isExpert={booking.viewer.isExpert}
         initialInterview={interviewResponse?.interview ?? null}
       />
-
-      <div className="mt-6">
-        <Link
-          href={`/bookings/${booking.id}`}
-          className={buttonClasses({ variant: "secondary" })}
-        >
-          Return to booking details
-        </Link>
-      </div>
     </main>
   );
 }
