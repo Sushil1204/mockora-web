@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import {
+  ArrowRight,
   ArrowUpRight,
   BriefcaseBusiness,
   CalendarClock,
@@ -18,9 +19,19 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, ErrorState } from "@/components/ui/feedback";
-import { formatLongDate } from "@/lib/labels";
+import {
+  expertBookingViewHref,
+  filterExpertBookings,
+  nextExpertSession,
+  summarizeExpertBookings,
+} from "@/lib/expert-overview";
+import {
+  formatBookingDateTime,
+  formatLongDate,
+  formatMoney,
+} from "@/lib/labels";
 import { fetchServerApi, getCurrentUser } from "@/lib/session";
-import type { ExpertApplication } from "@/lib/types";
+import type { BookingListResponse, ExpertApplication } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Expert workspace",
@@ -40,10 +51,15 @@ export default async function ExpertWorkspacePage() {
     redirect("/account");
   }
 
-  const response = await fetchServerApi<{ application: ExpertApplication }>(
-    "/expert/profile",
-  );
-  const application = response?.application ?? null;
+  const [profileResponse, bookingsResponse] = await Promise.all([
+    fetchServerApi<{ application: ExpertApplication }>("/expert/profile"),
+    fetchServerApi<BookingListResponse>("/bookings?as=expert&limit=50"),
+  ]);
+  const application = profileResponse?.application ?? null;
+  const bookings = bookingsResponse?.bookings ?? [];
+  const summary = summarizeExpertBookings(bookings);
+  const nextSession = nextExpertSession(bookings);
+  const awaiting = filterExpertBookings(bookings, "awaiting").slice(0, 3);
 
   return (
     <main
@@ -51,7 +67,7 @@ export default async function ExpertWorkspacePage() {
       className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12"
       tabIndex={-1}
     >
-      {!response ? (
+      {!profileResponse ? (
         <ErrorState
           title="We could not load your expert workspace"
           description="Check your connection and refresh the page. No profile changes were made."
@@ -105,6 +121,16 @@ export default async function ExpertWorkspacePage() {
                       ? "Published"
                       : "Not published"}
                   </Badge>
+                  {summary.awaiting > 0 ? (
+                    <Badge
+                      variant="warning"
+                      className="border-terracotta-300/40 bg-terracotta-500/20 text-terracotta-100"
+                    >
+                      {summary.awaiting === 1
+                        ? "1 request waiting"
+                        : `${summary.awaiting} requests waiting`}
+                    </Badge>
+                  ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link
@@ -115,7 +141,9 @@ export default async function ExpertWorkspacePage() {
                     })}
                   >
                     <Inbox aria-hidden="true" className="h-4 w-4" />
-                    View booking requests
+                    {summary.awaiting > 0
+                      ? "Respond to requests"
+                      : "View booking requests"}
                   </Link>
                   <Link
                     href="/workspace/expert/profile"
@@ -132,6 +160,255 @@ export default async function ExpertWorkspacePage() {
               </div>
             </div>
           </section>
+
+          {!bookingsResponse ? (
+            <Alert variant="warning" className="mt-6">
+              We could not load your booking activity. Requests, sessions, and
+              recorded payouts will appear here after you refresh. Your profile
+              details below are still current.
+            </Alert>
+          ) : (
+            <>
+              <section
+                className="mt-6"
+                aria-labelledby="expert-activity-heading"
+              >
+                <h2 id="expert-activity-heading" className="sr-only">
+                  Booking activity
+                </h2>
+                <Card className="overflow-hidden">
+                  <dl className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+                    <SummaryCell
+                      label="Awaiting your response"
+                      value={summary.awaiting}
+                      detail={
+                        summary.awaiting > 0
+                          ? "Respond within two hours"
+                          : "Nothing needs a decision"
+                      }
+                      tone={summary.awaiting > 0 ? "attention" : "default"}
+                    />
+                    <SummaryCell
+                      label="Upcoming interviews"
+                      value={summary.upcoming}
+                      detail="Confirmed sessions"
+                    />
+                    <SummaryCell
+                      label="Completed interviews"
+                      value={summary.completed}
+                      detail={
+                        summary.feedbackPending > 0
+                          ? `${summary.feedbackPending} awaiting feedback`
+                          : "Feedback up to date"
+                      }
+                    />
+                    <SummaryCell
+                      label="Recorded payout"
+                      value={
+                        summary.payouts.length > 0
+                          ? summary.payouts
+                              .map((payout) =>
+                                formatMoney(payout.amount, payout.currency),
+                              )
+                              .join(" · ")
+                          : "—"
+                      }
+                      detail="On confirmed and completed sessions"
+                    />
+                  </dl>
+                  <p className="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted">
+                    Based on your latest 50 booking records. The platform team
+                    processes payouts; no payout schedule is shown here.
+                  </p>
+                </Card>
+              </section>
+
+              {summary.feedbackPending > 0 ? (
+                <Alert variant="info" className="mt-4">
+                  <span className="font-semibold">
+                    {summary.feedbackPending === 1
+                      ? "1 interview needs your feedback."
+                      : `${summary.feedbackPending} interviews need your feedback.`}
+                  </span>{" "}
+                  Submit it from the completed interview so the candidate can
+                  receive their report.{" "}
+                  <Link
+                    href={expertBookingViewHref("completed")}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Open completed interviews
+                  </Link>
+                </Alert>
+              ) : null}
+
+              <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <Card className="overflow-hidden">
+                  <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-surface-muted/60 px-5 py-4">
+                    <div>
+                      <p className="text-overline font-semibold uppercase text-terracotta-600">
+                        Priority queue
+                      </p>
+                      <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+                        Needs your response
+                      </h2>
+                    </div>
+                    <Link
+                      href={expertBookingViewHref("awaiting")}
+                      className={buttonClasses({
+                        variant: "secondary",
+                        size: "sm",
+                        className: "min-h-11",
+                      })}
+                    >
+                      View all
+                    </Link>
+                  </div>
+
+                  {awaiting.length > 0 ? (
+                    <ul className="divide-y divide-border">
+                      {awaiting.map((booking) => (
+                        <li key={booking.id}>
+                          <Link
+                            href={`/bookings/${booking.id}`}
+                            className="flex items-start justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                          >
+                            <span className="flex min-w-0 items-start gap-3">
+                              <Avatar name={booking.candidate.name} size="md" />
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-semibold text-foreground">
+                                  {booking.candidate.name}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted">
+                                  {formatBookingDateTime(booking.startsAt)}
+                                </span>
+                                <span className="mt-1 block text-xs font-medium text-warning">
+                                  Respond by{" "}
+                                  {formatBookingDateTime(
+                                    booking.expertResponseDeadline,
+                                  )}
+                                </span>
+                              </span>
+                            </span>
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="mt-1 h-4 w-4 shrink-0 text-muted"
+                            />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="px-5 py-8">
+                      <p className="text-sm font-medium text-foreground">
+                        You are all caught up.
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">
+                        New requests will appear here with a two-hour response
+                        window. Keep your availability current so candidates can
+                        book the times that suit you.
+                      </p>
+                      <Link
+                        href="/workspace/expert/availability"
+                        className={buttonClasses({
+                          variant: "secondary",
+                          size: "sm",
+                          className: "mt-4 min-h-11",
+                        })}
+                      >
+                        Manage availability
+                      </Link>
+                    </div>
+                  )}
+                </Card>
+
+                <Card className="overflow-hidden">
+                  <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-surface-muted/60 px-5 py-4">
+                    <div>
+                      <p className="text-overline font-semibold uppercase text-terracotta-600">
+                        Schedule
+                      </p>
+                      <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+                        Next interview
+                      </h2>
+                    </div>
+                    <Link
+                      href={expertBookingViewHref("upcoming")}
+                      className={buttonClasses({
+                        variant: "secondary",
+                        size: "sm",
+                        className: "min-h-11",
+                      })}
+                    >
+                      View upcoming
+                    </Link>
+                  </div>
+
+                  {nextSession ? (
+                    <div className="p-5">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={nextSession.candidate.name} size="lg" />
+                        <div className="min-w-0">
+                          <p className="text-overline font-semibold uppercase text-muted">
+                            Candidate
+                          </p>
+                          <p className="mt-0.5 truncate text-lg font-semibold tracking-tight text-foreground">
+                            {nextSession.candidate.name}
+                          </p>
+                        </div>
+                      </div>
+                      <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="text-xs font-medium text-muted">
+                            Starts
+                          </dt>
+                          <dd className="mt-1 font-medium text-foreground">
+                            {formatBookingDateTime(nextSession.startsAt)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs font-medium text-muted">
+                            Duration
+                          </dt>
+                          <dd className="mt-1 font-medium text-foreground">
+                            {nextSession.durationMinutes} minutes
+                          </dd>
+                        </div>
+                      </dl>
+                      <Link
+                        href={`/bookings/${nextSession.id}`}
+                        className={buttonClasses({
+                          className: "mt-5 w-full sm:w-auto",
+                        })}
+                      >
+                        Open session
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="px-5 py-8">
+                      <p className="text-sm font-medium text-foreground">
+                        No confirmed sessions scheduled.
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">
+                        Confirmed interviews appear here with the candidate,
+                        start time, and a link to the session.
+                      </p>
+                      <Link
+                        href="/workspace/expert/availability"
+                        className={buttonClasses({
+                          variant: "secondary",
+                          size: "sm",
+                          className: "mt-4 min-h-11",
+                        })}
+                      >
+                        Publish more availability
+                      </Link>
+                    </div>
+                  )}
+                </Card>
+              </div>
+            </>
+          )}
 
           <section className="mt-6" aria-labelledby="expert-shortcuts-heading">
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -310,6 +587,34 @@ export default async function ExpertWorkspacePage() {
         </Card>
       )}
     </main>
+  );
+}
+
+function SummaryCell({
+  label,
+  value,
+  detail,
+  tone = "default",
+}: {
+  label: string;
+  value: number | string;
+  detail: string;
+  tone?: "default" | "attention";
+}) {
+  return (
+    <div className="bg-surface p-4 sm:p-5">
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd
+        className={
+          tone === "attention"
+            ? "mt-2 text-2xl font-semibold tabular-nums tracking-tight text-warning"
+            : "mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground"
+        }
+      >
+        {value}
+      </dd>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{detail}</p>
+    </div>
   );
 }
 
