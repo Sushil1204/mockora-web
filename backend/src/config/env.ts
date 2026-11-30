@@ -76,7 +76,6 @@ export const envSchema = z.object({
   SESSION_COOKIE_NAME: z.string().min(1).default("mockoraa_session"),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   SESSION_COOKIE_SECURE: z.enum(["true", "false"]).optional(),
-  SESSION_COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).optional(),
   RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
@@ -95,19 +94,6 @@ export const envSchema = z.object({
     .min(0)
     .max(240)
     .default(15),
-}).superRefine((env, ctx) => {
-  const secure =
-    env.NODE_ENV === "production" || env.SESSION_COOKIE_SECURE === "true";
-
-  // Browsers reject SameSite=None cookies that are not also Secure.
-  if (env.SESSION_COOKIE_SAME_SITE === "none" && !secure) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["SESSION_COOKIE_SAME_SITE"],
-      message:
-        "SESSION_COOKIE_SAME_SITE=none requires secure cookies; set SESSION_COOKIE_SECURE=true or NODE_ENV=production",
-    });
-  }
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
