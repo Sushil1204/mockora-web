@@ -189,6 +189,25 @@ describe("Booking lifecycle (e2e)", () => {
     ).not.toContain(startsAt);
   });
 
+  it("rejects a dual-role user booking their own expert profile", async () => {
+    const expert = await createExpert({ email: "expert@example.com" });
+    const date = addDays(formatIsoDate(new Date()), 2);
+    const startsAt = `${date}T09:00:00.000Z`;
+
+    await addAvailability(expert.cookie, date);
+
+    const response = await requestBooking(
+      expert.cookie,
+      expert.profile.id,
+      startsAt,
+    );
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("SELF_BOOKING_NOT_ALLOWED");
+    expect(await prisma.booking.count()).toBe(0);
+    expect(await prisma.slotReservation.count()).toBe(0);
+  });
+
   it("prevents two candidates from claiming the same slot", async () => {
     const expert = await createExpert({ email: "expert@example.com" });
     const first = await register("first@example.com", "First Candidate");

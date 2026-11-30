@@ -68,7 +68,8 @@ export default async function ExpertProfilePage({
     ).catch(() => null),
   ]);
   const role = currentRole(expert);
-  const canBook = user?.roles.includes("CANDIDATE") ?? false;
+  const isOwnProfile = user?.id === expert.userId;
+  const canBook = (user?.roles.includes("CANDIDATE") ?? false) && !isOwnProfile;
   const location = [expert.countryCode, expert.timezone]
     .filter(Boolean)
     .join(" · ");
@@ -394,6 +395,25 @@ export default async function ExpertProfilePage({
                   Create an account
                 </Link>
               </p>
+            </Card>
+          ) : isOwnProfile ? (
+            <Card className="p-5 sm:p-6">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                This is your expert profile
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                You cannot request a mock interview with yourself. Candidates
+                will see your open times and can book this profile.
+              </p>
+              <Link
+                href="/workspace/expert"
+                className={buttonClasses({
+                  variant: "secondary",
+                  className: "mt-5 w-full",
+                })}
+              >
+                Go to your expert workspace
+              </Link>
             </Card>
           ) : !canBook ? (
             <Card className="p-5 sm:p-6">

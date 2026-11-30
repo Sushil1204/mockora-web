@@ -87,6 +87,7 @@ export function toPublicExpertCard(profile: PublicExpertCardRecord) {
 export function toPublicExpertProfile(profile: PublicExpertProfileRecord) {
   return {
     ...toCardFields(profile),
+    userId: profile.userId,
     introduction: profile.introduction,
     experiences: profile.experiences.map((experience) => ({
       id: experience.id,

@@ -75,6 +75,13 @@ export function BookingRequestForm({
         setError(
           "That time was just taken. Refresh the page to see the latest availability.",
         );
+      } else if (
+        requestError instanceof ApiError &&
+        requestError.code === "SELF_BOOKING_NOT_ALLOWED"
+      ) {
+        idempotencyKey.current = null;
+        setSelectedStartsAt(null);
+        setError("You cannot request a mock interview with yourself.");
       } else {
         setError(
           requestError instanceof ApiError

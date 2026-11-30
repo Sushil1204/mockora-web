@@ -141,6 +141,7 @@ export type PublicExpertReview = {
 };
 
 export type PublicExpertProfile = PublicExpert & {
+  userId: string;
   introduction: string | null;
   experiences: ExpertExperience[];
   reviews: {
