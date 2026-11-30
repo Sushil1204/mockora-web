@@ -1,3 +1,5 @@
+import "./razorpay-env";
+
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 
@@ -14,14 +16,20 @@ import {
   getCookieHeader,
   resetDatabase,
 } from "./test-utils";
+import {
+  FakeRazorpayClient,
+  payBookingWithRazorpay,
+} from "./razorpay-test-client";
 
 describe("Notifications (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let notifications: NotificationsService;
+  let razorpay: FakeRazorpayClient;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    razorpay = new FakeRazorpayClient();
+    app = await createTestApp({ razorpayClient: razorpay });
     prisma = app.get(PrismaService);
     notifications = app.get(NotificationsService);
   });
@@ -33,6 +41,7 @@ describe("Notifications (e2e)", () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     await resetDatabase(prisma);
+    razorpay.reset();
   });
 
   async function register(email: string, name = "Notification Tester") {
@@ -115,6 +124,18 @@ describe("Notifications (e2e)", () => {
   }
 
   async function createApprovedBooking(startsAt = "09:00") {
+    await prisma.pricingRule.create({
+      data: {
+        durationMinutes: 30,
+        candidatePriceAmount: 1249,
+        expertPayoutAmount: 749,
+        platformAmount: 500,
+        currency: "INR",
+        effectiveFrom: new Date(Date.now() - 60_000),
+        isActive: true,
+      },
+    });
+
     const { expert, candidate, date } = await setupBookingParties();
 
     const created = await requestBooking(
@@ -240,15 +261,12 @@ describe("Notifications (e2e)", () => {
     const { expert, candidate, date, bookingId } =
       await createApprovedBooking();
 
-    const attempt = await request(app.getHttpServer())
-      .post(`/api/v1/bookings/${bookingId}/payment-attempts`)
-      .set("Cookie", candidate.cookie);
-    expect(attempt.status).toBe(201);
-
-    const paid = await request(app.getHttpServer())
-      .post(`/api/v1/payments/${attempt.body.payment.id}/mock-result`)
-      .set("Cookie", candidate.cookie)
-      .send({ outcome: "SUCCESS" });
+    const paid = await payBookingWithRazorpay(
+      app,
+      razorpay,
+      candidate.cookie,
+      bookingId,
+    );
     expect(paid.status).toBe(200);
 
     await notifications.dispatchPendingEvents();

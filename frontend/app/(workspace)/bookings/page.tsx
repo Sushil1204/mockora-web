@@ -43,7 +43,7 @@ const viewCopy: Record<
     eyebrow: "Action needed",
     title: "Payment due",
     description:
-      "Complete the mock payment within one hour of approval. The slot is released if the deadline passes.",
+      "Complete the secure payment within one hour of approval. The slot is released if the deadline passes.",
   },
   upcoming: {
     eyebrow: "Schedule",

@@ -1,3 +1,5 @@
+import "./razorpay-env";
+
 import { createHmac } from "node:crypto";
 
 import type { INestApplication } from "@nestjs/common";
@@ -16,14 +18,20 @@ import {
   getCookieHeader,
   resetDatabase,
 } from "./test-utils";
+import {
+  FakeRazorpayClient,
+  payBookingWithRazorpay,
+} from "./razorpay-test-client";
 
 describe("Interview sessions (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let interviews: InterviewSessionsService;
+  let razorpay: FakeRazorpayClient;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    razorpay = new FakeRazorpayClient();
+    app = await createTestApp({ razorpayClient: razorpay });
     prisma = app.get(PrismaService);
     interviews = app.get(InterviewSessionsService);
   });
@@ -34,6 +42,7 @@ describe("Interview sessions (e2e)", () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
+    razorpay.reset();
   });
 
   async function register(email: string, name: string) {
@@ -106,6 +115,18 @@ describe("Interview sessions (e2e)", () => {
   }
 
   async function createConfirmedBooking() {
+    await prisma.pricingRule.create({
+      data: {
+        durationMinutes: 30,
+        candidatePriceAmount: 1249,
+        expertPayoutAmount: 749,
+        platformAmount: 500,
+        currency: "INR",
+        effectiveFrom: new Date(Date.now() - 60_000),
+        isActive: true,
+      },
+    });
+
     const expert = await createExpert("expert@example.com", "Assigned Expert");
     const candidate = await register("candidate@example.com", "Candidate");
     const date = addDays(formatIsoDate(new Date()), 2);
@@ -126,16 +147,12 @@ describe("Interview sessions (e2e)", () => {
       .set("Cookie", expert.cookie)
       .expect(200);
 
-    const attempt = await request(app.getHttpServer())
-      .post(`/api/v1/bookings/${bookingId}/payment-attempts`)
-      .set("Cookie", candidate.cookie);
-    expect(attempt.status).toBe(201);
-
-    await request(app.getHttpServer())
-      .post(`/api/v1/payments/${attempt.body.payment.id}/mock-result`)
-      .set("Cookie", candidate.cookie)
-      .send({ outcome: "SUCCESS" })
-      .expect(200);
+    await payBookingWithRazorpay(
+      app,
+      razorpay,
+      candidate.cookie,
+      bookingId,
+    ).then((response) => expect(response.status).toBe(200));
 
     return { expert, candidate, bookingId, date };
   }

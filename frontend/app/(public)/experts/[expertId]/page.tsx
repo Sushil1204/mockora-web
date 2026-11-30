@@ -495,7 +495,7 @@ export default async function ExpertProfilePage({
                   <span className="font-medium text-foreground">
                     Complete payment.
                   </span>{" "}
-                  If approved, you have one hour to complete the mock payment.
+                  If approved, you have one hour to complete payment securely.
                 </p>
               </li>
               <li className="flex gap-3">
@@ -514,8 +514,8 @@ export default async function ExpertProfilePage({
               </li>
             </ol>
             <p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted">
-              Mockoraa currently uses mock payments. A booking is confirmed only
-              after the expert approves it and payment succeeds.
+              Payments are processed securely by Razorpay. A booking is
+              confirmed only after the expert approves it and payment succeeds.
             </p>
           </Card>
         </aside>

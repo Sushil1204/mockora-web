@@ -85,7 +85,8 @@ Admins use `POST /api/v1/admin/payments/:paymentId/refund` with an
 ## Production go-live checklist
 
 - [ ] Live-mode Key ID, Key Secret, and webhook secret configured on the backend.
-- [ ] `NEXT_PUBLIC_RAZORPAY_KEY_ID` is the matching live Key ID.
+- [ ] Checkout receives the matching Key ID from the backend order response;
+      no Razorpay key is configured in the frontend.
 - [ ] Webhook endpoint is public HTTPS and subscribed to payment/refund events.
 - [ ] Auto-capture decision documented (dashboard or verify-time capture).
 - [ ] A real low-value live payment is confirmed and reconciled.

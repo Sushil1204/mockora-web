@@ -1,12 +1,5 @@
 import { z } from "zod";
 
-export const mockPaymentResultSchema = z.object({
-  outcome: z.enum(["SUCCESS", "FAILURE"]),
-  failureReason: z.string().trim().max(500).optional(),
-});
-
-export type MockPaymentResultInput = z.infer<typeof mockPaymentResultSchema>;
-
 export const razorpayCheckoutSchema = z.object({
   razorpay_order_id: z.string().trim().min(4).max(160),
   razorpay_payment_id: z.string().trim().min(4).max(160),

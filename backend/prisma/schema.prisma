@@ -424,7 +424,7 @@ enum BookingStatus {
 
 /// A booking owns one slot reservation. Price fields remain nullable until
 /// platform pricing is approved; no amount is inferred by the booking or
-/// mock payment lifecycle.
+/// Razorpay payment lifecycle.
 model Booking {
   id                     String                 @id @default(uuid()) @db.Uuid
   candidateUserId        String                 @map("candidate_user_id") @db.Uuid
@@ -592,6 +592,8 @@ model Review {
   @@map("reviews")
 }
 
+/// MOCK is retained only for historical rows created before Razorpay replaced
+/// the simulated checkout. New payments are always written as RAZORPAY.
 enum PaymentProvider {
   MOCK
   RAZORPAY
@@ -610,12 +612,11 @@ enum PaymentStatus {
 /// A payment attempt. Amount and currency mirror the booking's price snapshot
 /// so no price is invented at checkout. Payment status is intentionally
 /// separate from booking status. Razorpay identifiers are stored separately
-/// from the legacy mock reference so a provider can be swapped without
-/// changing the booking lifecycle.
+/// from the legacy reference so the booking lifecycle is provider-independent.
 model Payment {
   id                       String          @id @default(uuid()) @db.Uuid
   bookingId                String          @map("booking_id") @db.Uuid
-  provider                 PaymentProvider @default(MOCK)
+  provider                 PaymentProvider @default(RAZORPAY)
   providerPaymentReference String?         @unique @map("provider_payment_reference") @db.VarChar(160)
   providerOrderId          String?         @unique @map("provider_order_id") @db.VarChar(160)
   providerPaymentId        String?         @unique @map("provider_payment_id") @db.VarChar(160)

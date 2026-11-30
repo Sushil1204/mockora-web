@@ -278,14 +278,13 @@ export default async function AdminOverviewPage() {
       <section className="grid gap-4 sm:grid-cols-2">
         <Card className="p-5">
           <p className="text-overline font-semibold uppercase text-muted">
-            Successful mock payments
+            Successful payments
           </p>
           <p className="mt-2 text-2xl font-semibold text-foreground">
             {gross ? formatMoney(gross.amount, gross.currency) : "—"}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            {analytics.payments.successfulCount} payments · simulated, not real
-            revenue
+            {analytics.payments.successfulCount} captured payments
           </p>
         </Card>
         <Card className="p-5">

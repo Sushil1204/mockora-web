@@ -7,29 +7,26 @@ Mockoraa records the candidate price, expert payable share, and platform share
 on the booking snapshot. Expert payouts remain an offline ledger process and are
 not part of checkout.
 
-The mock provider is preserved for tests and local demos. Set
-`PAYMENT_PROVIDER=razorpay` to enable the live adapter.
+Razorpay is the only payment provider; there is no simulated checkout. Without
+valid credentials the backend reports payments as unavailable instead of
+falling back to a mock flow.
 
 ## Environment variables
 
 Backend (`backend/.env.local` or `.env`, never committed):
 
 ```env
-PAYMENT_PROVIDER=razorpay
 RAZORPAY_KEY_ID=your_test_key_id
 RAZORPAY_KEY_SECRET=your_test_key_secret
 RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 ```
 
-Frontend (`frontend/.env.local`, public):
-
-```env
-NEXT_PUBLIC_RAZORPAY_KEY_ID=your_test_key_id
-```
-
-Only the Key ID is public. The Key Secret and webhook secret stay on the
-backend. Startup validation fails when `PAYMENT_PROVIDER=razorpay` and any of
-the three backend values are missing. No secret is logged.
+Only the Key ID is public, and the backend returns it with the order response.
+The frontend does not need any Razorpay environment variable. The Key Secret and
+webhook secret stay on the backend. Checkout needs the Key ID and Key Secret
+pair; the webhook secret is required only to accept webhook deliveries. Without
+a webhook secret, checkout verification and reconciliation still confirm
+payments, but webhook requests are rejected. No secret is logged.
 
 ## Test mode setup
 

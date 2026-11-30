@@ -398,7 +398,7 @@ export function RazorpayPaymentPanel({
       <p className="mt-2 text-xs leading-relaxed text-primary-800">
         {amount !== null && currency
           ? `Pay ${formatMoney(amount, currency)} to confirm this booking.`
-          : "Payment is unavailable for this booking."}{" "}
+          : "The amount due for this booking is shown in the secure checkout."}{" "}
         Payment is verified by the backend; closing the checkout window does not
         cancel a successful payment.
       </p>
@@ -407,7 +407,7 @@ export function RazorpayPaymentPanel({
         <Button
           type="button"
           onClick={() => void startPayment()}
-          disabled={busy || amount === null || !currency}
+          disabled={busy}
           className="mt-4"
         >
           Pay now

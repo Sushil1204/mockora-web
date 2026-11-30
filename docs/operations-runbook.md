@@ -121,8 +121,8 @@ original remains available for investigation.
 - [ ] `FRONTEND_URL` contains only trusted HTTPS origins.
 - [ ] `SESSION_COOKIE_SECURE` is true or `NODE_ENV=production`.
 - [ ] `TRUST_PROXY` matches the actual proxy topology.
-- [ ] `PAYMENT_PROVIDER=mock` and `NODE_ENV=production` so mock results are
-      rejected.
+- [ ] Razorpay keys and webhook secret are set, and the production webhook is
+      registered and signature-verified.
 - [ ] Stream call type has recording disabled.
 - [ ] Database snapshot completed.
 - [ ] Rollback artifact and previous release tag are identified.
@@ -164,5 +164,6 @@ Before launch, the following remain required:
 - Email delivery and verification.
 - External error monitoring and alert routing.
 - CSP and edge rate limiting.
-- A real payment provider decision; live payments remain out of scope.
+- Live-mode Razorpay verification, including a real payment and refund in test
+  mode and a webhook replay drill.
 - Staging UAT including keyboard, screen-reader, and mobile checks.

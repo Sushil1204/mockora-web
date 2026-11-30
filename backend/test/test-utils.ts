@@ -4,12 +4,26 @@ import { ExpressAdapter } from "@nestjs/platform-express";
 
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
+import {
+  RAZORPAY_CLIENT,
+  type RazorpayClient,
+} from "../src/payments/providers/razorpay.client";
 import { PrismaService } from "../src/prisma/prisma.service";
 
-export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({
+export async function createTestApp(
+  options: {
+    razorpayClient?: RazorpayClient;
+  } = {},
+): Promise<INestApplication> {
+  const builder = Test.createTestingModule({
     imports: [AppModule],
-  }).compile();
+  });
+
+  if (options.razorpayClient) {
+    builder.overrideProvider(RAZORPAY_CLIENT).useValue(options.razorpayClient);
+  }
+
+  const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication(new ExpressAdapter(), {
     rawBody: true,

@@ -110,7 +110,7 @@ export function bookingStateSummary(
           : "Approved — payment required",
         description: asExpert
           ? "The candidate has one hour from approval to complete payment. If payment is not completed in time, the booking expires and the slot is released."
-          : "Complete the mock payment within one hour of approval. This booking is not confirmed until payment succeeds.",
+          : "Complete the secure Razorpay payment within one hour of approval. This booking is not confirmed until payment succeeds.",
         deadline,
       };
 
@@ -120,7 +120,7 @@ export function bookingStateSummary(
         title: "Interview confirmed",
         description: asExpert
           ? "Payment succeeded and the interview slot is secured. The candidate can join during the interview window."
-          : "Mock payment succeeded, so no real payment was collected. The interview slot is secured and joining opens before the start time.",
+          : "Payment succeeded and the interview slot is secured. Joining opens before the start time.",
         deadline: null,
       };
 
@@ -148,7 +148,7 @@ export function bookingStateSummary(
         tone: "warning",
         title: "Booking expired",
         description:
-          "A required step was not completed before its deadline, so the booking expired and the slot was released. No interview was scheduled and no real payment was collected. You can request another session.",
+          "A required step was not completed before its deadline, so the booking expired and the slot was released. No interview was scheduled. You can request another session.",
         deadline: null,
       };
 

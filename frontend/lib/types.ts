@@ -284,7 +284,7 @@ export type BookingResponse = {
   booking: Booking;
 };
 
-export type PaymentProvider = "MOCK" | "RAZORPAY";
+export type PaymentProvider = "RAZORPAY";
 
 export type PaymentStatus =
   | "CREATED"
@@ -312,7 +312,6 @@ export type Payment = {
   failureReason: string | null;
   needsReview?: boolean;
   reviewReason?: string | null;
-  isSimulated: boolean;
   createdAt: string;
   updatedAt: string;
 };

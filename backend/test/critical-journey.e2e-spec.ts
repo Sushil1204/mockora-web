@@ -1,3 +1,5 @@
+import "./razorpay-env";
+
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 
@@ -14,14 +16,20 @@ import {
   getCookieHeader,
   resetDatabase,
 } from "./test-utils";
+import {
+  FakeRazorpayClient,
+  payBookingWithRazorpay,
+} from "./razorpay-test-client";
 
 describe("Critical candidate journey (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let interviews: InterviewSessionsService;
+  let razorpay: FakeRazorpayClient;
 
   beforeAll(async () => {
-    app = await createTestApp();
+    razorpay = new FakeRazorpayClient();
+    app = await createTestApp({ razorpayClient: razorpay });
     prisma = app.get(PrismaService);
     interviews = app.get(InterviewSessionsService);
   });
@@ -32,6 +40,7 @@ describe("Critical candidate journey (e2e)", () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
+    razorpay.reset();
   });
 
   async function register(email: string, name: string) {
@@ -158,22 +167,18 @@ describe("Critical candidate journey (e2e)", () => {
     expect(approval.status).toBe(200);
     expect(approval.body.booking.status).toBe("APPROVED_PENDING_PAYMENT");
 
-    const attempt = await request(app.getHttpServer())
-      .post(`/api/v1/bookings/${bookingId}/payment-attempts`)
-      .set("Cookie", candidate.cookie);
-    expect(attempt.status).toBe(201);
-    expect(attempt.body.payment).toMatchObject({
+    const payment = await payBookingWithRazorpay(
+      app,
+      razorpay,
+      candidate.cookie,
+      bookingId,
+    );
+    expect(payment.status).toBe(200);
+    expect(payment.body.payment).toMatchObject({
       amount: 399,
       currency: "INR",
-      status: "PENDING",
+      status: "SUCCEEDED",
     });
-
-    const payment = await request(app.getHttpServer())
-      .post(`/api/v1/payments/${attempt.body.payment.id}/mock-result`)
-      .set("Cookie", candidate.cookie)
-      .send({ outcome: "SUCCESS" });
-    expect(payment.status).toBe(200);
-    expect(payment.body.payment.status).toBe("SUCCEEDED");
 
     const confirmed = await request(app.getHttpServer())
       .get(`/api/v1/bookings/${bookingId}`)

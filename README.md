@@ -2,17 +2,17 @@
 
 Mockoraa is a managed marketplace connecting candidates with verified industry
 professionals for realistic, one-to-one mock interviews. The product covers
-expert discovery and verification, booking and scheduling, mock payments,
+expert discovery and verification, booking and scheduling, Razorpay payments,
 interview delivery, structured feedback, and administrator operations.
 
 The repository currently contains the Next.js frontend, the NestJS API, the
 Sprint 1 identity foundation, the Sprint 2 candidate and expert onboarding
 foundation, the Sprint 3 public expert marketplace, the Sprint 4 availability
-engine, the Sprint 5 booking lifecycle, the Sprint 6 mock payment system, the
+engine, the Sprint 5 booking lifecycle, the Sprint 6 payment system, the
 Sprint 7 notification system, the Sprint 8 video interview room, the Sprint 9
 feedback and review workflow, the Sprint 10 administrator operations console,
-and the Sprint 11 production-hardening work. Live payments and real payouts are
-not implemented yet.
+and the Sprint 11 production-hardening work. Razorpay payments are integrated;
+expert payouts remain an offline ledger process.
 
 ## Repository Structure
 
@@ -320,53 +320,22 @@ on an expired request return `409 BOOKING_EXPIRED`. `GET /bookings` accepts
 
 Booking creation looks up the active pricing rule for the reserved duration and
 snapshots the candidate price, expert payout, platform share, and currency onto
-the booking. Payment attempts inherit that snapshot. If no active rule exists,
-the booking remains unpriced and payment amounts are null. Editing a pricing
-rule never changes an existing booking because the amounts are already stored
-on it.
-
-## Mock Payment API
-
-All endpoints are under `/api/v1` and require an authenticated candidate.
-
-| Method | Endpoint                                | Purpose                        |
-| ------ | --------------------------------------- | ------------------------------ |
-| POST   | `/bookings/:bookingId/payment-attempts` | Create or reuse a mock attempt |
-| GET    | `/payments/:paymentId`                  | Read payment status            |
-| POST   | `/payments/:paymentId/mock-result`      | Simulate success or failure    |
-
-Payment attempts are only valid for `APPROVED_PENDING_PAYMENT` bookings before
-the one-hour payment deadline. A booking has at most one open attempt; failed
-attempts remain recorded and allow a new attempt.
-
-`POST /payments/:paymentId/mock-result` accepts:
-
-```json
-{ "outcome": "SUCCESS" }
-```
-
-Use `"outcome": "FAILURE"` to simulate a decline, optionally with a
-`failureReason`. A successful result is validated by the backend and, in one
-transaction, marks the payment `SUCCEEDED`, confirms the booking, consumes the
-slot reservation, and records the confirmation in booking history. Repeating a
-successful result is idempotent and cannot confirm twice. Failure leaves the
-booking approved and the slot held until the payment deadline.
-
-Mock payment creation and results are disabled when `NODE_ENV=production` or
-`PAYMENT_PROVIDER` is not `mock`. The UI labels the checkout as a simulation and
-states that no real money is collected. Payment and booking statuses remain
-separate. Expiring a booking cancels any open payment attempt.
-
-`POST /bookings/:bookingId/payment-attempts` accepts an optional
-`Idempotency-Key` with the same format as booking creation. Keys are unique per
-booking and return the original attempt on retry.
+the booking. Razorpay payments inherit that snapshot. If no active rule exists
+when the booking is created, the booking stays unpriced, but starting checkout
+resolves the then-active rule and writes the snapshot before creating the order.
+If no rule exists at that point, checkout returns `PAYMENT_PRICE_NOT_CONFIGURED`.
+Editing a pricing rule never changes a payment that already has amounts stored.
 
 ## Razorpay Payment API
 
-Set `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
-and `RAZORPAY_WEBHOOK_SECRET` on the backend, plus the public
-`NEXT_PUBLIC_RAZORPAY_KEY_ID` on the frontend. The demo seed creates the
-30-minute price at **INR 1249** (expert payout INR 749, platform share INR 500).
+Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on the backend to enable
+checkout. `RAZORPAY_WEBHOOK_SECRET` is needed only for the webhook endpoint; set
+it to the secret configured in the Razorpay dashboard. Without it, payment
+confirmation still works through checkout verification and reconciliation, but
+webhook deliveries are rejected. The backend returns the public Key ID with the
+order, so the frontend needs no Razorpay secret or key variable. The demo seed
+creates the 30-minute price at **INR 1249** (expert payout INR 749, platform
+share INR 500); create it from **Admin → Pricing** if the seed was not run.
 See `docs/payments/` for setup, lifecycle, webhook, and reconciliation details.
 
 | Method | Endpoint                              | Purpose                              |
@@ -525,9 +494,9 @@ Administrators can cancel bookings that are awaiting approval, awaiting payment,
 or confirmed. Cancellation always requires a reason, releases any held slot, and
 may record a manual refund up to the successfully paid amount. Full refunds move
 the payment to `REFUNDED`; partial refunds move it to `REFUND_PENDING`. The
-refund record is a ledger entry only: Mockoraa does not call a payment provider
-or move money. The final cancellation and refund policy remains an open product
-decision.
+cancellation refund record is a ledger entry only; use the Razorpay refund
+endpoint to move money. The final cancellation and refund policy remains an
+open product decision.
 
 The payout ledger creates one entry when a priced booking completes and its
 feedback report is submitted. Entries start as `ELIGIBLE`. An administrator can
@@ -595,7 +564,7 @@ Never commit `.env` files or secrets. Commit only `.env.example` templates.
 
 - `frontend/.env.example` — `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`
 - `backend/.env.example` — database, session, `TRUST_PROXY`, admin seed,
-  `PAYMENT_PROVIDER=mock`, Stream Video credentials and call type, interview
+  Razorpay credentials, Stream Video credentials and call type, interview
   join-window settings, `FEEDBACK_REMINDER_DELAY_HOURS`, and future provider
   placeholders
 

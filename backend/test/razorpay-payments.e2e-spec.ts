@@ -1,7 +1,5 @@
 import "./razorpay-env";
 
-import { createHmac } from "node:crypto";
-
 import type { INestApplication } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
@@ -14,151 +12,19 @@ import {
   formatIsoDate,
   isoWeekday,
 } from "../src/availability/timezone";
-import type {
-  CreateRazorpayOrderInput,
-  RazorpayClient,
-  RazorpayOrderEntity,
-  RazorpayPaymentEntity,
-  RazorpayRefundEntity,
-} from "../src/payments/providers/razorpay.client";
+import type { RazorpayPaymentEntity } from "../src/payments/providers/razorpay.client";
 import { RAZORPAY_CLIENT } from "../src/payments/providers/razorpay.client";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { DEFAULT_PASSWORD, getCookieHeader, resetDatabase } from "./test-utils";
+import {
+  FakeRazorpayClient,
+  checkoutSignature,
+  webhookSignature,
+} from "./razorpay-test-client";
 
 const KEY_ID = "rzp_test_key";
-const KEY_SECRET = "rzp_test_secret";
-const WEBHOOK_SECRET = "rzp_test_webhook_secret";
 const PRICE_RUPEES = 1249;
 const PRICE_MINOR = 124_900;
-
-class FakeRazorpayClient implements RazorpayClient {
-  orders: RazorpayOrderEntity[] = [];
-  payments = new Map<string, RazorpayPaymentEntity>();
-  refunds = new Map<string, RazorpayRefundEntity>();
-
-  reset() {
-    this.orders = [];
-    this.payments.clear();
-    this.refunds.clear();
-  }
-
-  async createOrder(
-    input: CreateRazorpayOrderInput,
-  ): Promise<RazorpayOrderEntity> {
-    const order = {
-      id: `order_test_${this.orders.length + 1}`,
-      amount: input.amount,
-      currency: input.currency,
-      status: "created",
-      receipt: input.receipt,
-    };
-
-    this.orders.push(order);
-    return order;
-  }
-
-  async fetchPayment(paymentId: string): Promise<RazorpayPaymentEntity> {
-    const payment = this.payments.get(paymentId);
-
-    if (!payment) {
-      throw new Error("Payment not found.");
-    }
-
-    return payment;
-  }
-
-  async capturePayment(paymentId: string): Promise<RazorpayPaymentEntity> {
-    const payment = await this.fetchPayment(paymentId);
-    const captured = {
-      ...payment,
-      status: "captured" as const,
-      captured: true,
-    };
-
-    this.payments.set(paymentId, captured);
-    return captured;
-  }
-
-  async fetchOrderPayments(orderId: string): Promise<RazorpayPaymentEntity[]> {
-    return Array.from(this.payments.values()).filter(
-      (payment) => payment.order_id === orderId,
-    );
-  }
-
-  async createRefund(
-    paymentId: string,
-    amount: number,
-  ): Promise<RazorpayRefundEntity> {
-    const refund = {
-      id: `rfnd_test_${this.refunds.size + 1}`,
-      payment_id: paymentId,
-      amount,
-      currency: "INR",
-      status: "processed",
-      created_at: Math.floor(Date.now() / 1000),
-    };
-
-    this.refunds.set(refund.id, refund);
-    return refund;
-  }
-
-  async fetchRefund(refundId: string): Promise<RazorpayRefundEntity> {
-    const refund = this.refunds.get(refundId);
-
-    if (!refund) {
-      throw new Error("Refund not found.");
-    }
-
-    return refund;
-  }
-
-  succeed(
-    orderId: string,
-    options: { capturedAt?: number; paymentId?: string } = {},
-  ) {
-    const payment: RazorpayPaymentEntity = {
-      id: options.paymentId ?? `pay_test_${this.payments.size + 1}`,
-      order_id: orderId,
-      amount: PRICE_MINOR,
-      currency: "INR",
-      status: "captured",
-      captured: true,
-      method: "upi",
-      created_at: options.capturedAt ?? Math.floor(Date.now() / 1000),
-      error_description: null,
-    };
-
-    this.payments.set(payment.id, payment);
-    return payment;
-  }
-
-  fail(orderId: string) {
-    const payment: RazorpayPaymentEntity = {
-      id: `pay_failed_${this.payments.size + 1}`,
-      order_id: orderId,
-      amount: PRICE_MINOR,
-      currency: "INR",
-      status: "failed",
-      captured: false,
-      method: "card",
-      created_at: Math.floor(Date.now() / 1000),
-      error_description: "Card declined by issuer.",
-    };
-
-    this.payments.set(payment.id, payment);
-    return payment;
-  }
-}
-
-function checkoutSignature(orderId: string, paymentId: string) {
-  return createHmac("sha256", KEY_SECRET)
-    .update(`${orderId}|${paymentId}`)
-    .digest("hex");
-}
-
-function webhookSignature(rawBody: string) {
-  return createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex");
-}
 
 function webhookEvent(event: string, payment: RazorpayPaymentEntity) {
   return {
@@ -195,7 +61,6 @@ describe("Razorpay payments (e2e)", () => {
 
   afterAll(async () => {
     await app.close();
-    delete process.env.PAYMENT_PROVIDER;
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -242,18 +107,20 @@ describe("Razorpay payments (e2e)", () => {
     return { ...account, profile };
   }
 
-  async function createApprovedBooking() {
-    await prisma.pricingRule.create({
-      data: {
-        durationMinutes: 30,
-        candidatePriceAmount: PRICE_RUPEES,
-        expertPayoutAmount: 749,
-        platformAmount: 500,
-        currency: "INR",
-        effectiveFrom: new Date(Date.now() - 60_000),
-        isActive: true,
-      },
-    });
+  async function createApprovedBooking({ withPricing = true } = {}) {
+    if (withPricing) {
+      await prisma.pricingRule.create({
+        data: {
+          durationMinutes: 30,
+          candidatePriceAmount: PRICE_RUPEES,
+          expertPayoutAmount: 749,
+          platformAmount: 500,
+          currency: "INR",
+          effectiveFrom: new Date(Date.now() - 60_000),
+          isActive: true,
+        },
+      });
+    }
 
     const expert = await createExpert("expert@example.com");
     const candidate = await register("candidate@example.com", "Candidate");
@@ -338,7 +205,6 @@ describe("Razorpay payments (e2e)", () => {
       status: "PENDING",
       amount: PRICE_RUPEES,
       currency: "INR",
-      isSimulated: false,
     });
 
     const repeated = await createOrder(candidate.cookie, bookingId);
@@ -355,6 +221,54 @@ describe("Razorpay payments (e2e)", () => {
 
     const expertCall = await createOrder(expert.cookie, bookingId);
     expect(expertCall.status).toBe(404);
+  });
+
+  it("resolves the active price for a booking created without one", async () => {
+    const { candidate, bookingId } = await createApprovedBooking({
+      withPricing: false,
+    });
+
+    const unpriced = await prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      select: { priceAmount: true, currency: true },
+    });
+    expect(unpriced).toEqual({ priceAmount: null, currency: null });
+
+    await prisma.pricingRule.create({
+      data: {
+        durationMinutes: 30,
+        candidatePriceAmount: PRICE_RUPEES,
+        expertPayoutAmount: 749,
+        platformAmount: 500,
+        currency: "INR",
+        effectiveFrom: new Date(Date.now() - 60_000),
+        isActive: true,
+      },
+    });
+
+    const created = await createOrder(candidate.cookie, bookingId);
+    expect(created.status).toBe(201);
+    expect(created.body.payment).toMatchObject({
+      status: "PENDING",
+      amount: PRICE_RUPEES,
+      currency: "INR",
+    });
+
+    const priced = await prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      select: {
+        priceAmount: true,
+        currency: true,
+        expertPayoutAmount: true,
+        platformAmount: true,
+      },
+    });
+    expect(priced).toEqual({
+      priceAmount: PRICE_RUPEES,
+      currency: "INR",
+      expertPayoutAmount: 749,
+      platformAmount: 500,
+    });
   });
 
   it("confirms exactly once and ignores duplicate or stale webhooks", async () => {

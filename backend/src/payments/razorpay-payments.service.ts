@@ -7,6 +7,7 @@ import type { Prisma, RefundStatus } from "@prisma/client";
 import type { PublicUser } from "../auth/auth.types";
 import { expireBookingWithinTransaction } from "../bookings/booking-expiry";
 import { lockBooking } from "../bookings/booking-lock";
+import { findActivePricingRule } from "../bookings/pricing";
 import { BookingsService } from "../bookings/bookings.service";
 import { AppException } from "../common/errors/app.exception";
 import { readIdempotencyKey } from "../common/idempotency";
@@ -102,11 +103,11 @@ export class RazorpayPaymentsService {
   ) {}
 
   isEnabled(): boolean {
+    // The webhook secret only guards the webhook endpoint; checkout and the
+    // verify endpoint authenticate with the API key pair alone.
     return (
-      this.config.get<string>("PAYMENT_PROVIDER") === "razorpay" &&
       Boolean(this.config.get<string>("RAZORPAY_KEY_ID")) &&
-      Boolean(this.config.get<string>("RAZORPAY_KEY_SECRET")) &&
-      Boolean(this.config.get<string>("RAZORPAY_WEBHOOK_SECRET"))
+      Boolean(this.config.get<string>("RAZORPAY_KEY_SECRET"))
     );
   }
 
@@ -237,10 +238,37 @@ export class RazorpayPaymentsService {
         return { kind: "status_unknown" } as const;
       }
 
-      const price = booking.priceAmount;
-      const currency = booking.currency;
+      let price = booking.priceAmount;
+      let currency = booking.currency;
 
-      if (!price || !Number.isInteger(price) || price <= 0) {
+      // A booking created before an admin configured pricing stays unpriced.
+      // Resolve the current rule so an approved booking can still be paid.
+      if (!price || !currency) {
+        const pricing = await findActivePricingRule(
+          tx,
+          booking.durationMinutes,
+          now,
+        );
+
+        if (!pricing) {
+          return { kind: "price_not_configured" } as const;
+        }
+
+        price = pricing.candidatePriceAmount;
+        currency = pricing.currency;
+
+        await tx.booking.update({
+          where: { id: booking.id },
+          data: {
+            priceAmount: pricing.candidatePriceAmount,
+            currency: pricing.currency,
+            expertPayoutAmount: pricing.expertPayoutAmount,
+            platformAmount: pricing.platformAmount,
+          },
+        });
+      }
+
+      if (price === null || !Number.isInteger(price) || price <= 0) {
         return { kind: "price_not_configured" } as const;
       }
 
@@ -1568,7 +1596,6 @@ function toPaymentResponse(payment: PaymentRecord) {
     failureReason: payment.failureReason,
     needsReview: payment.needsReview,
     reviewReason: payment.reviewReason,
-    isSimulated: payment.provider === "MOCK",
     createdAt: payment.createdAt.toISOString(),
     updatedAt: payment.updatedAt.toISOString(),
   };

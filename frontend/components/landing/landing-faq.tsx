@@ -36,7 +36,7 @@ const faqs = [
   {
     question: "How do bookings work?",
     answer:
-      "You request an open time and the expert has two hours to approve or decline. If approved, you complete payment within one hour to confirm the session. Mockoraa currently uses mock payments while the payment flow is being finalised.",
+      "You request an open time and the expert has two hours to approve or decline. If approved, you complete a secure payment within one hour to confirm the session.",
   },
 ];
 

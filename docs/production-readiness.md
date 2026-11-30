@@ -15,7 +15,7 @@ infrastructure, which do not exist yet.
 
 | Area                    | Finding                                                                      | Status                 |
 | ----------------------- | ---------------------------------------------------------------------------- | ---------------------- |
-| Mock payments           | Disabled when `NODE_ENV=production`; covered by an existing test             | Verified               |
+| Razorpay payments       | Signed checkout/webhook verification, idempotency, and refunds implemented   | Live verification open |
 | Session cookies         | httpOnly, SameSite=Lax, secure in production, rotated on refresh             | Verified               |
 | Admin authorization     | Every `/admin` controller is role-guarded; admin writes are audited          | Verified               |
 | Resource ownership      | Bookings, reports, interview tokens, and payments are scoped to participants | Verified               |

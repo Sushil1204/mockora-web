@@ -460,7 +460,7 @@ function buildRecipients(
         {
           userId: candidateId,
           title: "Payment deadline approaching",
-          body: `Complete the mock payment for your interview with ${expertName} before the booking expires.`,
+          body: `Complete the payment for your interview with ${expertName} before the booking expires.`,
           data: {
             ...bookingData,
             paymentDeadline:

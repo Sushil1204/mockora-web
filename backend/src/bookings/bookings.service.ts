@@ -10,6 +10,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { expireBookingWithinTransaction } from "./booking-expiry";
 import { lockBooking } from "./booking-lock";
+import { findActivePricingRule } from "./pricing";
 import type {
   CreateBookingInput,
   DeclineBookingInput,
@@ -121,15 +122,7 @@ export class BookingsService {
           (reservation.endsAt.getTime() - reservation.startsAt.getTime()) /
             60_000,
         );
-        const pricing = await tx.pricingRule.findFirst({
-          where: {
-            durationMinutes,
-            isActive: true,
-            effectiveFrom: { lte: now },
-            OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
-          },
-          orderBy: { effectiveFrom: "desc" },
-        });
+        const pricing = await findActivePricingRule(tx, durationMinutes, now);
 
         const booking = await tx.booking.create({
           data: {

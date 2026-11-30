@@ -75,7 +75,7 @@ export default async function AdminPaymentsPage({
       <PageHeader
         eyebrow="Finance"
         title="Payments"
-        description="Mock payment attempts. These are simulated and never collect real money."
+        description="Razorpay payment attempts and their captured, failed, and refunded states."
       />
 
       <AdminFilterForm hidden={{ status }}>
