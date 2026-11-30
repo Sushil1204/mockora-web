@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/shell/logo";
-import { SkipLink } from "@/components/shell/skip-link";
 import { Button } from "@/components/ui/button";
 
 export default function AppError({
@@ -14,7 +13,6 @@ export default function AppError({
 }) {
   return (
     <div className="flex flex-1 flex-col">
-      <SkipLink />
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
           <Logo />

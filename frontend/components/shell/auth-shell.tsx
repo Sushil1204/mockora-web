@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 
 import { Logo } from "./logo";
-import { SkipLink } from "./skip-link";
 
 const trustPoints = [
   {
@@ -34,8 +33,6 @@ const trustPoints = [
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
-      <SkipLink />
-
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
           <Logo />

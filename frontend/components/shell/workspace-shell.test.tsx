@@ -41,9 +41,6 @@ describe("WorkspaceShell", () => {
     expect(skipTarget).toBeInTheDocument();
     expect(skipTarget.closest("main")).toHaveAttribute("tabindex", "-1");
     expect(
-      screen.getByRole("link", { name: "Skip to main content" }),
-    ).toHaveAttribute("href", "#main-content");
-    expect(
       within(screen.getByRole("banner")).getByText("Bookings"),
     ).toBeInTheDocument();
     expect(

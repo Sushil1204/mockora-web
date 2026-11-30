@@ -3,12 +3,9 @@ import { Suspense, type ReactNode } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
-import { SkipLink } from "./skip-link";
-
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
-      <SkipLink />
       <Suspense
         fallback={
           <div

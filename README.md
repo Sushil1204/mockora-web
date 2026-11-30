@@ -80,7 +80,7 @@ these primitives; the legacy `frontend/lib/ui.ts` bridge was removed in UI
 Sprint 4.
 
 Navigation rules are defined and tested in `frontend/lib/navigation.ts`. The
-workspace provides a skip link, visible focus treatment, native dialog
+workspace provides visible focus treatment, native dialog
 semantics, branded loading/error/not-found states, and reduced-motion support.
 
 The public home, expert marketplace, expert profile, and authentication screens

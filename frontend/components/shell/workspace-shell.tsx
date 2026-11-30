@@ -44,7 +44,6 @@ import type { PublicUser, Role } from "@/lib/types";
 import { useLogout } from "@/lib/use-logout";
 
 import { Logo } from "./logo";
-import { SkipLink } from "./skip-link";
 
 const navIcons: Record<string, LucideIcon> = {
   "/account": LayoutDashboard,
@@ -197,8 +196,6 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-dvh bg-background">
-      <SkipLink />
-
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
         <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
           <Logo />
