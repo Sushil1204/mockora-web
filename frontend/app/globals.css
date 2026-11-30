@@ -44,14 +44,14 @@
   --text-display: clamp(2.5rem, 5vw, 3.5rem);
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -0.035em;
-  --text-hero: clamp(2.9rem, 6.4vw, 5.75rem);
-  --text-hero--line-height: 0.96;
-  --text-hero--letter-spacing: -0.045em;
-  --text-mega: clamp(2.6rem, 5.6vw, 4.75rem);
-  --text-mega--line-height: 1;
+  --text-hero: clamp(2.85rem, 5.7vw, 5.1rem);
+  --text-hero--line-height: 0.94;
+  --text-hero--letter-spacing: -0.047em;
+  --text-mega: clamp(2.4rem, 4.7vw, 4.1rem);
+  --text-mega--line-height: 1.02;
   --text-mega--letter-spacing: -0.04em;
-  --text-lead: 1.0625rem;
-  --text-lead--line-height: 1.65;
+  --text-lead: clamp(1.0625rem, 0.4vw + 0.98rem, 1.25rem);
+  --text-lead--line-height: 1.6;
   --text-page: clamp(1.875rem, 3vw, 2.25rem);
   --text-page--line-height: 1.15;
   --text-page--letter-spacing: -0.025em;
@@ -69,6 +69,7 @@
   --shadow-card: 0 1px 3px rgba(28, 25, 23, 0.08);
   --shadow-popover: 0 8px 24px rgba(28, 25, 23, 0.12);
   --shadow-dialog: 0 24px 64px rgba(28, 25, 23, 0.2);
+  --shadow-lift: 0 22px 44px -28px rgba(8, 23, 17, 0.35);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -76,6 +77,8 @@
   --animate-float: landing-float 7s ease-in-out infinite;
   --animate-float-delayed: landing-float 8.5s ease-in-out 1.2s infinite;
   --animate-pulse-soft: landing-pulse 2.4s ease-in-out infinite;
+  --animate-rise: landing-rise 0.9s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-level: landing-level 1.4s ease-in-out infinite;
 }
 
 @keyframes landing-float {
@@ -85,6 +88,27 @@
   }
   50% {
     transform: translateY(-9px);
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-level {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 
@@ -137,6 +161,28 @@ body {
     transparent 0.5px
   );
   background-size: 6px 6px;
+}
+
+/* Fine paper grain for the light sections. */
+.landing-paper {
+  background-image: radial-gradient(
+    rgba(28, 25, 23, 0.1) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 7px 7px;
+  opacity: 0.035;
+}
+
+.landing-grid-fade {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(
+    ellipse 80% 70% at 60% 40%,
+    black 10%,
+    transparent 75%
+  );
 }
 
 /* A pointer-tracked sheen for the dark editorial panels. */

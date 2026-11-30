@@ -100,6 +100,24 @@ export function RegisterForm() {
         <Button type="submit" loading={pending} className="w-full">
           {pending ? "Creating account…" : "Create account"}
         </Button>
+
+        <p className="text-center text-[11.5px] leading-relaxed text-muted">
+          By creating an account, you agree to our{" "}
+          <Link
+            href="/legal/terms"
+            className="font-medium text-primary-700 underline decoration-primary-300 underline-offset-2 hover:text-primary-600"
+          >
+            Terms &amp; Conditions
+          </Link>{" "}
+          and acknowledge our{" "}
+          <Link
+            href="/legal/privacy"
+            className="font-medium text-primary-700 underline decoration-primary-300 underline-offset-2 hover:text-primary-600"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
 
       <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">

@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  BarChart3,
+  Building2,
+  Code2,
+  Compass,
+  Landmark,
+  Megaphone,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { Reveal } from "./reveal";
@@ -12,6 +22,7 @@ const categories: Array<{
   href: string;
   span: string;
   tone: CategoryTone;
+  icon: LucideIcon;
   featured?: boolean;
 }> = [
   {
@@ -20,6 +31,7 @@ const categories: Array<{
     href: "/experts?q=Software",
     span: "sm:col-span-2 lg:col-span-7",
     tone: "dark",
+    icon: Code2,
     featured: true,
   },
   {
@@ -28,6 +40,7 @@ const categories: Array<{
     href: "/experts?q=Product",
     span: "sm:col-span-2 lg:col-span-5",
     tone: "accent",
+    icon: Compass,
   },
   {
     title: "Data & Analytics",
@@ -35,6 +48,7 @@ const categories: Array<{
     href: "/experts?q=Data",
     span: "lg:col-span-4",
     tone: "plain",
+    icon: BarChart3,
   },
   {
     title: "Business & Operations",
@@ -42,6 +56,7 @@ const categories: Array<{
     href: "/experts?q=Operations",
     span: "lg:col-span-4",
     tone: "tint",
+    icon: Building2,
   },
   {
     title: "Sales & Marketing",
@@ -49,6 +64,7 @@ const categories: Array<{
     href: "/experts?q=Marketing",
     span: "lg:col-span-4",
     tone: "plain",
+    icon: Megaphone,
   },
   {
     title: "Finance & Accounting",
@@ -56,6 +72,7 @@ const categories: Array<{
     href: "/experts?q=Finance",
     span: "sm:col-span-2 lg:col-span-5",
     tone: "plain",
+    icon: Landmark,
   },
   {
     title: "Human Resources",
@@ -63,68 +80,85 @@ const categories: Array<{
     href: "/experts?q=Human%20Resources",
     span: "sm:col-span-2 lg:col-span-7",
     tone: "tint",
+    icon: Users,
   },
 ];
 
 const toneClasses: Record<
   CategoryTone,
-  { card: string; label: string; note: string; arrow: string; rule: string }
+  {
+    card: string;
+    label: string;
+    note: string;
+    iconBox: string;
+    watermark: string;
+    footer: string;
+  }
 > = {
   dark: {
-    card: "border-primary-800 bg-primary-900 text-white hover:border-primary-700 hover:bg-primary-800",
+    card: "border-primary-800 bg-primary-900 text-white hover:border-primary-600 hover:bg-primary-800",
     label: "text-primary-300",
     note: "text-primary-200",
-    arrow:
-      "border-white/15 text-primary-100 group-hover:border-terracotta-400/60 group-hover:bg-terracotta-500 group-hover:text-white",
-    rule: "border-white/10",
+    iconBox:
+      "border-white/15 bg-white/[0.06] text-primary-100 group-hover:border-terracotta-400/60 group-hover:bg-terracotta-500 group-hover:text-white",
+    watermark: "text-white/[0.05]",
+    footer: "text-primary-200 group-hover:text-white",
   },
   accent: {
-    card: "border-terracotta-200 bg-terracotta-50 text-foreground hover:border-terracotta-300 hover:bg-terracotta-100/80",
+    card: "border-terracotta-200 bg-terracotta-50 text-foreground hover:border-terracotta-400 hover:bg-terracotta-100/80",
     label: "text-terracotta-700",
     note: "text-muted",
-    arrow:
-      "border-terracotta-300/70 text-terracotta-700 group-hover:bg-terracotta-600 group-hover:text-white",
-    rule: "border-terracotta-200",
+    iconBox:
+      "border-terracotta-300/70 bg-white/50 text-terracotta-700 group-hover:bg-terracotta-600 group-hover:text-white",
+    watermark: "text-terracotta-500/[0.08]",
+    footer: "text-terracotta-700 group-hover:text-terracotta-800",
   },
   plain: {
-    card: "border-border bg-surface text-foreground hover:border-primary-300 hover:bg-primary-50/50",
+    card: "border-border bg-surface text-foreground hover:border-primary-300 hover:bg-primary-50/60",
     label: "text-muted",
     note: "text-muted",
-    arrow:
-      "border-border-strong text-muted group-hover:border-primary-600 group-hover:bg-primary-600 group-hover:text-white",
-    rule: "border-border",
+    iconBox:
+      "border-border bg-surface-muted text-primary-700 group-hover:border-primary-600 group-hover:bg-primary-600 group-hover:text-white",
+    watermark: "text-primary-900/[0.045]",
+    footer: "text-primary-700 group-hover:text-primary-800",
   },
   tint: {
-    card: "border-primary-200 bg-primary-50 text-foreground hover:border-primary-300 hover:bg-primary-100/70",
+    card: "border-primary-200 bg-primary-50 text-foreground hover:border-primary-300 hover:bg-primary-100/80",
     label: "text-primary-600",
     note: "text-muted",
-    arrow:
-      "border-primary-200 text-primary-700 group-hover:border-primary-700 group-hover:bg-primary-700 group-hover:text-white",
-    rule: "border-primary-200",
+    iconBox:
+      "border-primary-200 bg-white/60 text-primary-700 group-hover:border-primary-700 group-hover:bg-primary-700 group-hover:text-white",
+    watermark: "text-primary-900/[0.06]",
+    footer: "text-primary-700 group-hover:text-primary-800",
   },
 };
 
 export function LandingCategories() {
   return (
-    <section className="border-b border-border bg-background">
-      <div className="mx-auto w-full max-w-[84rem] px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-28">
-        <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+    <section className="relative overflow-hidden border-b border-border bg-background">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-terracotta-100/30 blur-3xl"
+      />
+
+      <div className="relative mx-auto w-full max-w-[84rem] px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-28">
+        <Reveal className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-terracotta-600">
               <span aria-hidden="true" className="h-px w-8 bg-terracotta-500" />
               Interview categories
             </p>
-            <h2 className="mt-5 max-w-[19ch] font-display text-mega font-semibold text-foreground">
+            <h2 className="mt-5 max-w-[18ch] font-display text-mega font-semibold text-foreground">
               Prepare for the role you actually want.
             </h2>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-muted sm:text-base">
               Find professionals who understand the industry and role
               you&apos;re preparing for.
             </p>
           </div>
           <Link
             href="/experts"
-            className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start border-b border-foreground/20 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary-600 hover:text-primary-700 lg:self-auto"
+            className="group inline-flex min-h-11 w-fit shrink-0 items-center gap-2 self-start border-b border-foreground/20 pb-1 text-sm font-semibold text-foreground transition-colors hover:border-primary-600 hover:text-primary-700 lg:self-auto"
           >
             See all experts
             <ArrowUpRight
@@ -134,9 +168,10 @@ export function LandingCategories() {
           </Link>
         </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:gap-4">
           {categories.map((category, index) => {
             const tone = toneClasses[category.tone];
+            const Icon = category.icon;
 
             return (
               <Reveal
@@ -147,19 +182,22 @@ export function LandingCategories() {
                 <Link
                   href={category.href}
                   className={cn(
-                    "group relative flex h-full min-h-[11.5rem] flex-col overflow-hidden border p-6 transition-[background-color,border-color,color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-7",
+                    "group relative flex h-full flex-col overflow-hidden border p-6 transition-[background-color,border-color,color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:hover:translate-y-0 sm:p-7",
                     tone.card,
-                    category.featured && "min-h-[15rem] sm:min-h-[17rem]",
+                    category.featured
+                      ? "min-h-[15.5rem] sm:min-h-[17.5rem]"
+                      : "min-h-[11.5rem] sm:min-h-[12.5rem]",
                   )}
                 >
-                  {category.featured ? (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-10 right-4 font-display text-[9rem] font-semibold leading-none text-white/[0.045] sm:text-[12rem]"
-                    >
-                      01
-                    </span>
-                  ) : null}
+                  <Icon
+                    aria-hidden="true"
+                    strokeWidth={1}
+                    className={cn(
+                      "pointer-events-none absolute -bottom-7 -right-5 h-36 w-36 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105",
+                      tone.watermark,
+                      category.featured && "h-44 w-44 sm:h-52 sm:w-52",
+                    )}
+                  />
 
                   <div className="relative flex items-start justify-between gap-4">
                     <span
@@ -172,36 +210,45 @@ export function LandingCategories() {
                     </span>
                     <span
                       className={cn(
-                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-300",
-                        tone.arrow,
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5",
+                        tone.iconBox,
                       )}
                     >
-                      <ArrowUpRight
-                        aria-hidden="true"
-                        className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                      />
+                      <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                     </span>
                   </div>
 
                   <div className="relative mt-auto pt-10">
                     <h3
                       className={cn(
-                        "max-w-[16ch] font-display font-semibold tracking-tight",
+                        "max-w-[17ch] font-display font-semibold tracking-tight",
                         category.featured
-                          ? "text-3xl sm:text-4xl"
-                          : "text-xl sm:text-[1.35rem]",
+                          ? "text-[2rem] leading-[1.05] sm:text-[2.6rem]"
+                          : "text-[1.35rem] leading-tight sm:text-2xl",
                       )}
                     >
                       {category.title}
                     </h3>
                     <p
                       className={cn(
-                        "mt-2 max-w-sm text-sm leading-relaxed",
+                        "mt-2.5 max-w-[34ch] text-[13.5px] leading-relaxed sm:text-sm",
                         tone.note,
                       )}
                     >
                       {category.note}
                     </p>
+                    <span
+                      className={cn(
+                        "mt-4 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors",
+                        tone.footer,
+                      )}
+                    >
+                      Explore interviews
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="h-3 w-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
+                    </span>
                   </div>
                 </Link>
               </Reveal>

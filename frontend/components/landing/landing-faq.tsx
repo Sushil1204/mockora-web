@@ -62,19 +62,33 @@ export function LandingFaq() {
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpenIndex(open ? -1 : index)}
-                className="group flex w-full items-start justify-between gap-6 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-4 focus-visible:ring-offset-background sm:py-6"
+                className="group flex w-full items-start justify-between gap-5 py-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-4 focus-visible:ring-offset-background sm:gap-6 sm:py-6"
               >
-                <span className="flex min-w-0 gap-4">
-                  <span className="mt-0.5 font-display text-xs font-semibold tabular-nums text-terracotta-600">
+                <span className="flex min-w-0 items-start gap-4 sm:gap-5">
+                  <span
+                    className={`mt-1 font-mono text-[10px] font-medium tabular-nums transition-colors ${
+                      open ? "text-terracotta-600" : "text-muted/60"
+                    }`}
+                  >
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="font-display text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary-700 sm:text-lg">
+                  <span
+                    className={`font-display text-[16px] font-semibold leading-snug tracking-tight transition-colors sm:text-xl ${
+                      open
+                        ? "text-primary-800"
+                        : "text-foreground group-hover:text-primary-700"
+                    }`}
+                  >
                     {faq.question}
                   </span>
                 </span>
                 <span
                   aria-hidden="true"
-                  className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted transition-colors group-hover:border-primary-300 group-hover:text-primary-700"
+                  className={`relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                    open
+                      ? "border-primary-700 bg-primary-700 text-white"
+                      : "border-border-strong text-muted group-hover:border-primary-400 group-hover:text-primary-700"
+                  }`}
                 >
                   <span className="absolute h-px w-3 bg-current" />
                   <span
@@ -97,7 +111,7 @@ export function LandingFaq() {
               <div className="overflow-hidden">
                 <p
                   aria-hidden={!open}
-                  className="max-w-2xl pb-6 pl-0 text-sm leading-relaxed text-muted sm:pl-9 sm:text-base"
+                  className="max-w-2xl border-l border-terracotta-200 pb-6 pl-4 pr-2 text-sm leading-relaxed text-muted sm:ml-[2.55rem] sm:pl-5 sm:text-[15px]"
                 >
                   {faq.answer}
                 </p>
