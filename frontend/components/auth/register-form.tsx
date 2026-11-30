@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
-import { authRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
 import { errorMessage, fieldErrors } from "@/lib/form-errors";
 import type { AuthResponse } from "@/lib/types";
 
@@ -27,7 +27,7 @@ export function RegisterForm() {
     setPending(true);
 
     try {
-      await authRequest<AuthResponse>("register", {
+      await apiRequest<AuthResponse>("/auth/register", {
         method: "POST",
         body: JSON.stringify({ name, email, password }),
       });
