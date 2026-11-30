@@ -127,9 +127,11 @@ original remains available for investigation.
       points at the API's public origin (`https://<backend>/api/v1`), the API's
       `FRONTEND_URL` lists exactly the frontend origin for CORS and the CSRF
       origin guard, and `SESSION_COOKIE_SAME_SITE=none` is combined with HTTPS.
-      Both the browser and server renders call the API directly; note that
-      visitors whose browser blocks third-party cookies cannot stay signed in
-      under this topology.
+      Data requests go to the API directly. Sign-in, sign-up, and sign-out go
+      through `/api/auth/*` on the frontend origin, which forwards them to the
+      API and mirrors the returned session cookie onto the frontend domain, so
+      server renders can authenticate. Visitors whose browser blocks
+      third-party cookies cannot complete sign-in under this topology.
 - [ ] `TRUST_PROXY` is set when the API runs behind exactly one proxy such as
       a platform load balancer, and left `false` otherwise.
 - [ ] `SESSION_COOKIE_NAME` is identical on the API and the frontend, or unset

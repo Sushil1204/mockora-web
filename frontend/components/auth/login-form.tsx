@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
-import { ApiError, apiRequest } from "@/lib/api";
+import { ApiError, authRequest } from "@/lib/api";
 import { errorMessage, fieldErrors } from "@/lib/form-errors";
 import type { AuthResponse } from "@/lib/types";
 
@@ -26,7 +26,7 @@ export function LoginForm() {
     setPending(true);
 
     try {
-      await apiRequest<AuthResponse>("/auth/login", {
+      await authRequest<AuthResponse>("login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });

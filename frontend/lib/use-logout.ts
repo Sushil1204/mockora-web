@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { apiRequest } from "./api";
+import { authRequest } from "./api";
 
 export function useLogout() {
   const router = useRouter();
@@ -13,7 +13,7 @@ export function useLogout() {
     setPending(true);
 
     try {
-      await apiRequest<void>("/auth/logout", { method: "POST" });
+      await authRequest<void>("logout", { method: "POST" });
     } finally {
       router.replace("/");
       router.refresh();

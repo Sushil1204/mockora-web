@@ -41,6 +41,38 @@ export async function apiRequest<T>(
     credentials: "include",
   });
 
+  return readResponse<T>(response);
+}
+
+export type AuthAction = "login" | "register" | "logout";
+
+/**
+ * Sign-in, sign-up, and sign-out go through this app's own origin so the route
+ * handler can mirror the API's session cookie onto this domain. Server renders
+ * read that copy; without it they cannot see the cross-site API cookie and
+ * treat every visitor as signed out. Any other request should use
+ * `apiRequest`, which talks to the API directly.
+ */
+export async function authRequest<T>(
+  action: AuthAction,
+  options: RequestInit = {},
+): Promise<T> {
+  const headers = new Headers(options.headers);
+
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`/api/auth/${action}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+
+  return readResponse<T>(response);
+}
+
+async function readResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) {
     return undefined as T;
   }
