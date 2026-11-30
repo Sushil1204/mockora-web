@@ -13,15 +13,16 @@ export default async function WorkspaceLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await getCurrentUser();
+  // Both reads only need the session cookie, so issue them together instead
+  // of paying for two sequential round trips before the shell can render.
+  const [user, notificationSummary] = await Promise.all([
+    getCurrentUser(),
+    fetchServerApi<NotificationListResponse>("/notifications?limit=1"),
+  ]);
 
   if (!user) {
     redirect("/login");
   }
-
-  const notificationSummary = await fetchServerApi<NotificationListResponse>(
-    "/notifications?limit=1",
-  );
 
   return (
     <WorkspaceShell

@@ -4,9 +4,22 @@ import { cache } from "react";
 import { API_URL } from "./api";
 import type { PublicUser } from "./types";
 
+// Must match the API's SESSION_COOKIE_NAME, which is why both apps read the
+// same variable. If they diverge, signed-in visitors are treated as anonymous
+// here and lose access; set SESSION_COOKIE_NAME on both apps together.
+const SESSION_COOKIE_NAME =
+  process.env.SESSION_COOKIE_NAME ?? "mockoraa_session";
+
 const fetchServerApiCached = cache(
   async (path: string): Promise<unknown | null> => {
     const cookieStore = await cookies();
+
+    // Without a session cookie the API can only answer 401, so anonymous
+    // visitors (most public page views) pay nothing for the session lookup.
+    if (!cookieStore.has(SESSION_COOKIE_NAME)) {
+      return null;
+    }
+
     const cookie = cookieStore.toString();
 
     try {
