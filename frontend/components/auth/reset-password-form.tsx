@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Button, buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api";
 import { errorMessage, fieldErrors } from "@/lib/form-errors";
+import {
+  cardClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from "@/lib/ui";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
@@ -47,55 +49,57 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (!token) {
     return (
-      <Card className="p-6 sm:p-8">
-        <p className="text-overline font-semibold uppercase text-terracotta-600">
-          Account recovery
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+      <section className={cardClass}>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Reset link required
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
+        <p className="mt-3 text-sm text-muted">
           This page needs a valid reset token. Request a new password reset link
           to continue.
         </p>
         <Link
           href="/forgot-password"
-          className={buttonClasses({ className: "mt-6 w-full" })}
+          className="mt-6 inline-block text-sm font-medium text-primary-700 hover:underline"
         >
           Request a reset link
         </Link>
-      </Card>
+      </section>
     );
   }
 
   return (
-    <Card className="p-6 sm:p-8">
-      <p className="text-overline font-semibold uppercase text-terracotta-600">
-        Account recovery
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+    <section className={cardClass}>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
         Choose a new password
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
+      <p className="mt-2 text-sm text-muted">
         Resetting your password signs you out of all other sessions.
       </p>
 
       {complete ? (
-        <Alert variant="success" className="mt-6" title="Password updated">
+        <div
+          role="status"
+          className="mt-6 rounded-lg border border-success/20 bg-success-soft px-4 py-3 text-sm text-foreground"
+        >
           Your password has been updated. Redirecting you to sign in…
-        </Alert>
+        </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
-          {error ? <Alert variant="danger">{errorMessage(error)}</Alert> : null}
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-error/20 bg-error-soft px-4 py-3 text-sm text-error"
+            >
+              {errorMessage(error)}
+            </div>
+          ) : null}
 
-          <Field
-            id="password"
-            label="New password"
-            required
-            hint="Use at least 10 characters."
-            error={fields.password}
-          >
-            <Input
+          <div>
+            <label htmlFor="password" className={labelClass}>
+              New password
+            </label>
+            <input
+              id="password"
               name="password"
               type="password"
               autoComplete="new-password"
@@ -103,11 +107,20 @@ export function ResetPasswordForm({ token }: { token: string }) {
               minLength={10}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(fields.password)}
+              className={inputClass}
             />
-          </Field>
+            <p className="mt-1.5 text-sm text-muted">
+              Use at least 10 characters.
+            </p>
+          </div>
 
-          <Field id="confirm-password" label="Confirm new password" required>
-            <Input
+          <div>
+            <label htmlFor="confirm-password" className={labelClass}>
+              Confirm new password
+            </label>
+            <input
+              id="confirm-password"
               name="confirm-password"
               type="password"
               autoComplete="new-password"
@@ -115,23 +128,19 @@ export function ResetPasswordForm({ token }: { token: string }) {
               minLength={10}
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
+              className={inputClass}
             />
-          </Field>
+          </div>
 
-          <Button type="submit" loading={pending} className="w-full">
+          <button
+            type="submit"
+            disabled={pending}
+            className={`${primaryButtonClass} w-full`}
+          >
             {pending ? "Updating…" : "Update password"}
-          </Button>
+          </button>
         </form>
       )}
-
-      <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
-        <Link
-          href="/login"
-          className="font-semibold text-primary-700 underline-offset-4 hover:underline"
-        >
-          Back to sign in
-        </Link>
-      </p>
-    </Card>
+    </section>
   );
 }

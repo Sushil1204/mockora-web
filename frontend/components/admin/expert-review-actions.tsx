@@ -3,33 +3,29 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Alert, Button, Field, Textarea } from "@/components/ui";
 import { apiRequest } from "@/lib/api";
 import { errorMessage } from "@/lib/form-errors";
 import type { VerificationStatus } from "@/lib/types";
+import { inputClass, labelClass } from "@/lib/ui";
 
-type ReviewAction = "approve" | "reject" | "suspend" | "reactivate";
+type ReviewAction = "approve" | "reject" | "suspend";
 
 const actionLabels: Record<ReviewAction, string> = {
   approve: "Approve and publish",
   reject: "Request changes",
   suspend: "Suspend expert",
-  reactivate: "Reactivate and publish",
 };
 
 const confirmLabels: Record<ReviewAction, string> = {
   approve: "Confirm approval",
   reject: "Confirm rejection",
   suspend: "Confirm suspension",
-  reactivate: "Confirm reactivation",
 };
 
 const actionButtonStyles: Record<ReviewAction, string> = {
   approve: "border-success/30 bg-success-soft text-success hover:bg-success/10",
   reject: "border-error/30 bg-error-soft text-error hover:bg-error/10",
   suspend: "border-error/30 bg-error-soft text-error hover:bg-error/10",
-  reactivate:
-    "border-success/30 bg-success-soft text-success hover:bg-success/10",
 };
 
 export function ExpertReviewActions({
@@ -48,11 +44,9 @@ export function ExpertReviewActions({
   const available: ReviewAction[] =
     status === "APPROVED"
       ? ["suspend"]
-      : status === "SUSPENDED"
-        ? ["reactivate"]
-        : status === "SUBMITTED" || status === "UNDER_REVIEW"
-          ? ["approve", "reject"]
-          : [];
+      : status === "SUBMITTED" || status === "UNDER_REVIEW"
+        ? ["approve", "reject"]
+        : [];
 
   if (available.length === 0) {
     return null;
@@ -84,75 +78,73 @@ export function ExpertReviewActions({
   return (
     <div className="mt-5 border-t border-border pt-5">
       {error ? (
-        <Alert variant="danger" className="mb-4">
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-error/20 bg-error-soft px-4 py-3 text-sm text-error"
+        >
           {errorMessage(error)}
-        </Alert>
+        </div>
       ) : null}
 
       {action ? (
         <div className="space-y-3">
-          <Field
-            id={`review-notes-${applicationId}`}
-            label={
-              action === "approve" || action === "reactivate"
-                ? "Notes (optional)"
-                : "Reason (required)"
-            }
-            hint={
-              action === "approve" || action === "reactivate"
-                ? "These notes are visible to the expert."
-                : "Explain what needs to change. The expert sees this message."
-            }
-          >
-            <Textarea
+          <div>
+            <label
+              htmlFor={`review-notes-${applicationId}`}
+              className={labelClass}
+            >
+              {action === "approve"
+                ? "Approval notes (optional)"
+                : "Reason (required)"}
+            </label>
+            <textarea
+              id={`review-notes-${applicationId}`}
               rows={3}
               maxLength={2000}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              className="resize-y"
+              className={`${inputClass} resize-y`}
             />
-          </Field>
+            <p className="mt-1.5 text-xs text-muted">
+              {action === "approve"
+                ? "These notes are visible to the expert."
+                : "Explain what needs to change. The expert sees this message."}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              disabled={
-                pending ||
-                (action !== "approve" &&
-                  action !== "reactivate" &&
-                  !notes.trim())
-              }
+              disabled={pending || (action !== "approve" && !notes.trim())}
               onClick={() => void confirm()}
-              className={actionButtonStyles[action]}
+              className={`inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${actionButtonStyles[action]}`}
             >
               {pending ? "Saving…" : confirmLabels[action]}
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="secondary"
               disabled={pending}
               onClick={() => {
                 setAction(null);
                 setNotes("");
                 setError(null);
               }}
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
             >
               Cancel
-            </Button>
+            </button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           {available.map((option) => (
-            <Button
+            <button
               key={option}
               type="button"
-              variant="secondary"
               onClick={() => setAction(option)}
-              className={actionButtonStyles[option]}
+              className={`inline-flex h-10 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors ${actionButtonStyles[option]}`}
             >
               {actionLabels[option]}
-            </Button>
+            </button>
           ))}
         </div>
       )}

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Alert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/field";
 import { apiRequest } from "@/lib/api";
 import { errorMessage, fieldErrors } from "@/lib/form-errors";
 import type { AuthResponse } from "@/lib/types";
+import {
+  cardClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from "@/lib/ui";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -41,23 +43,30 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="p-6 sm:p-8">
-      <p className="text-overline font-semibold uppercase text-terracotta-600">
-        Join Mockoraa
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+    <section className={cardClass}>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
         Create your account
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
-        Start with a candidate account. You can apply for an expert workspace
-        later.
+      <p className="mt-2 text-sm text-muted">
+        Start with a candidate account. You can add an expert workspace later.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
-        {error ? <Alert variant="danger">{errorMessage(error)}</Alert> : null}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-error/20 bg-error-soft px-4 py-3 text-sm text-error"
+          >
+            {errorMessage(error)}
+          </div>
+        ) : null}
 
-        <Field id="name" label="Full name" required error={fields.name}>
-          <Input
+        <div>
+          <label htmlFor="name" className={labelClass}>
+            Full name
+          </label>
+          <input
+            id="name"
             name="name"
             type="text"
             autoComplete="name"
@@ -65,28 +74,46 @@ export function RegisterForm() {
             minLength={2}
             value={name}
             onChange={(event) => setName(event.target.value)}
+            aria-invalid={Boolean(fields.name)}
+            aria-describedby={fields.name ? "name-error" : undefined}
+            className={inputClass}
           />
-        </Field>
+          {fields.name ? (
+            <p id="name-error" className="mt-1.5 text-sm text-error">
+              {fields.name}
+            </p>
+          ) : null}
+        </div>
 
-        <Field id="email" label="Email" required error={fields.email}>
-          <Input
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email
+          </label>
+          <input
+            id="email"
             name="email"
             type="email"
             autoComplete="email"
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={Boolean(fields.email)}
+            aria-describedby={fields.email ? "email-error" : undefined}
+            className={inputClass}
           />
-        </Field>
+          {fields.email ? (
+            <p id="email-error" className="mt-1.5 text-sm text-error">
+              {fields.email}
+            </p>
+          ) : null}
+        </div>
 
-        <Field
-          id="password"
-          label="Password"
-          required
-          hint="Use at least 10 characters."
-          error={fields.password}
-        >
-          <Input
+        <div>
+          <label htmlFor="password" className={labelClass}>
+            Password
+          </label>
+          <input
+            id="password"
             name="password"
             type="password"
             autoComplete="new-password"
@@ -94,41 +121,41 @@ export function RegisterForm() {
             minLength={10}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={Boolean(fields.password)}
+            aria-describedby={
+              fields.password ? "password-error" : "password-hint"
+            }
+            className={inputClass}
           />
-        </Field>
+          {fields.password ? (
+            <p id="password-error" className="mt-1.5 text-sm text-error">
+              {fields.password}
+            </p>
+          ) : (
+            <p id="password-hint" className="mt-1.5 text-sm text-muted">
+              Use at least 10 characters.
+            </p>
+          )}
+        </div>
 
-        <Button type="submit" loading={pending} className="w-full">
+        <button
+          type="submit"
+          disabled={pending}
+          className={`${primaryButtonClass} w-full`}
+        >
           {pending ? "Creating account…" : "Create account"}
-        </Button>
-
-        <p className="text-center text-[11.5px] leading-relaxed text-muted">
-          By creating an account, you agree to our{" "}
-          <Link
-            href="/legal/terms"
-            className="font-medium text-primary-700 underline decoration-primary-300 underline-offset-2 hover:text-primary-600"
-          >
-            Terms &amp; Conditions
-          </Link>{" "}
-          and acknowledge our{" "}
-          <Link
-            href="/legal/privacy"
-            className="font-medium text-primary-700 underline decoration-primary-300 underline-offset-2 hover:text-primary-600"
-          >
-            Privacy Policy
-          </Link>
-          .
-        </p>
+        </button>
       </form>
 
-      <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
         <Link
           href="/login"
-          className="font-semibold text-primary-700 underline-offset-4 hover:underline"
+          className="font-medium text-primary-700 hover:underline"
         >
           Sign in
         </Link>
       </p>
-    </Card>
+    </section>
   );
 }
