@@ -143,9 +143,18 @@ export class AuthController {
       this.config.get<string>("NODE_ENV") === "production" ||
       this.config.get<string>("SESSION_COOKIE_SECURE") === "true";
 
+    // Cross-site deployments (different registrable domains for the frontend
+    // and API) require SameSite=None; Secure, otherwise browsers reject the
+    // cookie. Same-site deployments can keep the stricter default by setting
+    // SESSION_COOKIE_SAME_SITE=lax.
+    const sameSite =
+      this.config.get<CookieOptions["sameSite"]>(
+        "SESSION_COOKIE_SAME_SITE",
+      ) ?? (secure ? "none" : "lax");
+
     return {
       httpOnly: true,
-      sameSite: "lax",
+      sameSite,
       secure,
       path: "/",
       expires,

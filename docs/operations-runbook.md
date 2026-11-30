@@ -120,6 +120,9 @@ original remains available for investigation.
 - [ ] Production environment variables are set in the secret manager.
 - [ ] `FRONTEND_URL` contains only trusted HTTPS origins.
 - [ ] `SESSION_COOKIE_SECURE` is true or `NODE_ENV=production`.
+- [ ] `SESSION_COOKIE_SAME_SITE` matches the topology: `none` when the
+      frontend and API are on different sites (requires HTTPS), `lax` or
+      `strict` when they share a site.
 - [ ] `TRUST_PROXY` matches the actual proxy topology.
 - [ ] Razorpay keys and webhook secret are set, and the production webhook is
       registered and signature-verified.
