@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import { Suspense } from "react";
+import { Inter, Manrope } from "next/font/google";
 
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { ToastProvider } from "@/components/ui/toast";
+
+import "@stream-io/video-react-sdk/dist/css/styles.css";
 
 import "./globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
@@ -34,20 +40,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              className="h-16 border-b border-border bg-background"
-            />
-          }
-        >
-          <SiteHeader />
-        </Suspense>
-        <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter />
+    <html
+      lang="en"
+      className={`${inter.variable} ${manrope.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-dvh flex-col">
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

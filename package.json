@@ -14,16 +14,21 @@
     "db:deploy": "npm --prefix backend run prisma:deploy",
     "seed:admin": "npm --prefix backend run seed:admin",
     "seed:taxonomy": "npm --prefix backend run seed:taxonomy",
+    "seed:feedback": "npm --prefix backend run seed:feedback",
+    "seed:demo": "npm --prefix backend run seed:demo",
     "build": "npm --prefix frontend run build && npm --prefix backend run build",
     "lint": "npm --prefix frontend run lint && npm --prefix backend run lint",
     "typecheck": "npm --prefix frontend run typecheck && npm --prefix backend run typecheck",
     "test": "npm --prefix frontend run test && npm --prefix backend run test",
+    "perf:smoke": "npm --prefix backend run perf:smoke",
     "test:watch": "npm --prefix frontend run test:watch",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
     "prettier": "^3.10.1"
   }
 }
