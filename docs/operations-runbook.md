@@ -123,13 +123,14 @@ original remains available for investigation.
 - [ ] `SESSION_COOKIE_SAME_SITE` matches the topology: `none` when the
       frontend and API are on different sites (requires HTTPS), `lax` or
       `strict` when they share a site.
-- [ ] When the frontend and API are on different sites, `NEXT_PUBLIC_API_URL`
-      points at the API's public origin (`https://<backend>/api/v1`), the API's
-      `FRONTEND_URL` lists exactly the frontend origin for CORS and the CSRF
-      origin guard, and `SESSION_COOKIE_SAME_SITE=none` is combined with HTTPS.
-      Both the browser and server renders call the API directly; note that
-      visitors whose browser blocks third-party cookies cannot stay signed in
-      under this topology.
+- [ ] Cross-site hosting is avoided where the browser can block the cookie at
+      all: set `API_PROXY_TARGET` on the frontend so `/api/v1/*` is proxied
+      through the frontend origin, point `NEXT_PUBLIC_API_URL` at that origin,
+      and keep `SESSION_COOKIE_SAME_SITE=lax`. Browsers block third-party
+      cookies outright, so `SameSite=None` alone does not fix Safari or
+      Chrome with third-party cookies disabled. Server-side renders reach
+      `API_PROXY_TARGET` directly so they do not loop back through the public
+      origin, which would double the latency of every page.
 - [ ] `TRUST_PROXY` is set when the API runs behind exactly one proxy such as
       a platform load balancer, and left `false` otherwise.
 - [ ] `SESSION_COOKIE_NAME` is identical on the API and the frontend, or unset

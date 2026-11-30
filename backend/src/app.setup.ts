@@ -51,9 +51,9 @@ export function configureApp(app: INestApplication): void {
   app.use(helmet());
   app.use(cookieParser());
 
-  // API responses are per-session or live data. Any CDN or edge proxy in front
-  // of the API must not cache them, or an authenticated response could be
-  // served to another visitor.
+  // API responses are per-session or live data. Prefixes the API may be
+  // proxied through (for example a CDN or Netlify rewrite) must not cache
+  // them, or an authenticated response could be served to another visitor.
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.setHeader("Cache-Control", "no-store");
     next();
