@@ -11,8 +11,8 @@ import type { AdminPricingRule } from "@/lib/types";
 export function PricingRuleForm() {
   const router = useRouter();
   const [durationMinutes, setDurationMinutes] = useState(30);
-  const [candidatePriceAmount, setCandidatePriceAmount] = useState(399);
-  const [expertPayoutAmount, setExpertPayoutAmount] = useState(260);
+  const [candidatePriceAmount, setCandidatePriceAmount] = useState(1249);
+  const [expertPayoutAmount, setExpertPayoutAmount] = useState(749);
   const [currency, setCurrency] = useState("INR");
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [effectiveUntil, setEffectiveUntil] = useState("");

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { BookingsModule } from "../bookings/bookings.module";
+import { PaymentsModule } from "../payments/payments.module";
 import { AdminAnalyticsController } from "./admin-analytics.controller";
 import { AdminAnalyticsService } from "./admin-analytics.service";
 import { AdminAuditController } from "./admin-audit.controller";
@@ -21,7 +22,7 @@ import { AdminService } from "./admin.service";
 import { AuditService } from "./audit.service";
 
 @Module({
-  imports: [BookingsModule],
+  imports: [BookingsModule, PaymentsModule],
   controllers: [
     AdminController,
     AdminAuditController,

@@ -426,6 +426,29 @@ async function seedExpert(
   return { user, profile };
 }
 
+async function seedPricing(createdById: string | null) {
+  const existing = await prisma.pricingRule.findFirst({
+    where: { durationMinutes: 30, isActive: true },
+  });
+
+  if (existing) {
+    return existing;
+  }
+
+  return prisma.pricingRule.create({
+    data: {
+      durationMinutes: 30,
+      candidatePriceAmount: 1249,
+      expertPayoutAmount: 749,
+      platformAmount: 500,
+      currency: "INR",
+      effectiveFrom: new Date(),
+      isActive: true,
+      createdById,
+    },
+  });
+}
+
 async function main(): Promise<void> {
   if (DEMO_PASSWORD.length < 12) {
     throw new Error("DEMO_PASSWORD must be at least 12 characters.");
@@ -438,6 +461,7 @@ async function main(): Promise<void> {
   });
 
   const candidate = await seedCandidate(passwordHash);
+  await seedPricing(admin?.id ?? null);
   const results = [];
 
   for (const seed of experts) {
@@ -448,6 +472,7 @@ async function main(): Promise<void> {
     [
       `Demo data ready (password for all demo accounts: ${DEMO_PASSWORD}).`,
       `Candidate: ${candidate.email}`,
+      `Pricing: 30-minute mock interview at INR 1249 (expert INR 749, platform INR 500)`,
       ...results.map(
         ({ user, profile }) =>
           `Expert: ${user.email} (${profile.publicationStatus.toLowerCase()}, /experts/${profile.id})`,

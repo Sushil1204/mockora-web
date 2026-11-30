@@ -15,6 +15,7 @@ import { BookingActions } from "@/components/bookings/booking-actions";
 import { BookingStatePanel } from "@/components/bookings/booking-state-panel";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { MockPaymentPanel } from "@/components/bookings/mock-payment-panel";
+import { RazorpayPaymentPanel } from "@/components/bookings/razorpay-payment-panel";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { FeedbackReportView } from "@/components/feedback/feedback-report";
 import { ReviewForm } from "@/components/feedback/review-form";
@@ -222,7 +223,17 @@ export default async function BookingDetailPage({
           />
 
           {booking.status === "APPROVED_PENDING_PAYMENT" && !asExpert ? (
-            <MockPaymentPanel bookingId={booking.id} />
+            process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ? (
+              <RazorpayPaymentPanel
+                bookingId={booking.id}
+                amount={booking.priceAmount}
+                currency={booking.currency}
+                candidateName={user.name}
+                candidateEmail={user.email}
+              />
+            ) : (
+              <MockPaymentPanel bookingId={booking.id} />
+            )
           ) : null}
 
           {booking.status === "CONFIRMED" ||

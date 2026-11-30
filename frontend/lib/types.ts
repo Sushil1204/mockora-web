@@ -303,8 +303,15 @@ export type Payment = {
   amount: number | null;
   currency: string | null;
   providerReference: string | null;
+  providerOrderId?: string | null;
+  providerPaymentId?: string | null;
+  providerStatus?: string | null;
+  providerMethod?: string | null;
   paidAt: string | null;
+  capturedAt?: string | null;
   failureReason: string | null;
+  needsReview?: boolean;
+  reviewReason?: string | null;
   isSimulated: boolean;
   createdAt: string;
   updatedAt: string;
@@ -312,6 +319,34 @@ export type Payment = {
 
 export type PaymentResponse = {
   payment: Payment;
+};
+
+export type RazorpayCheckout = {
+  provider: "RAZORPAY";
+  keyId: string;
+  orderId: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+};
+
+export type RazorpayOrderResponse = {
+  payment: Payment;
+  checkout: RazorpayCheckout;
+};
+
+export type BookingPaymentStatusResponse = {
+  booking: {
+    id: string;
+    status: BookingStatus;
+    paymentDeadline: string | null;
+    priceAmount: number | null;
+    currency: string | null;
+    confirmedAt: string | null;
+  };
+  payment: Payment | null;
+  checkout: RazorpayCheckout | null;
 };
 
 export type BookingListResponse = {
@@ -618,6 +653,8 @@ export type AdminPaymentRecord = {
   currency: string | null;
   paidAt: string | null;
   failureReason: string | null;
+  needsReview?: boolean;
+  reviewReason?: string | null;
   createdAt: string;
   booking: {
     id: string;
@@ -639,6 +676,9 @@ export type AdminRefundRecord = {
   amount: number;
   currency: string;
   reason: string;
+  status?: "PENDING" | "PROCESSED" | "FAILED" | "REVERSED";
+  providerRefundId?: string | null;
+  processedAt?: string | null;
   createdAt: string;
   payment: {
     id: string;

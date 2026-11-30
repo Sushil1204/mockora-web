@@ -607,20 +607,32 @@ enum PaymentStatus {
   REFUNDED
 }
 
-/// A simulated payment attempt. Amount and currency mirror the booking's
-/// nullable price snapshot so no price is invented before pricing is approved.
-/// Payment status is intentionally separate from booking status.
+/// A payment attempt. Amount and currency mirror the booking's price snapshot
+/// so no price is invented at checkout. Payment status is intentionally
+/// separate from booking status. Razorpay identifiers are stored separately
+/// from the legacy mock reference so a provider can be swapped without
+/// changing the booking lifecycle.
 model Payment {
   id                       String          @id @default(uuid()) @db.Uuid
   bookingId                String          @map("booking_id") @db.Uuid
   provider                 PaymentProvider @default(MOCK)
   providerPaymentReference String?         @unique @map("provider_payment_reference") @db.VarChar(160)
+  providerOrderId          String?         @unique @map("provider_order_id") @db.VarChar(160)
+  providerPaymentId        String?         @unique @map("provider_payment_id") @db.VarChar(160)
+  providerStatus           String?         @map("provider_status") @db.VarChar(40)
+  providerMethod           String?         @map("provider_method") @db.VarChar(40)
   amount                   Int?
   currency                 String?         @db.VarChar(3)
   status                   PaymentStatus   @default(CREATED)
   idempotencyKey           String?         @map("idempotency_key") @db.VarChar(100)
   paidAt                   DateTime?       @map("paid_at") @db.Timestamptz(3)
+  capturedAt               DateTime?       @map("captured_at") @db.Timestamptz(3)
   failureReason            String?         @map("failure_reason") @db.VarChar(500)
+  attemptCount             Int             @default(0) @map("attempt_count")
+  lastErrorCategory        String?         @map("last_error_category") @db.VarChar(60)
+  nextRetryAt              DateTime?       @map("next_retry_at") @db.Timestamptz(3)
+  needsReview              Boolean         @default(false) @map("needs_review")
+  reviewReason             String?         @map("review_reason") @db.VarChar(500)
   createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   booking                  Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
@@ -628,7 +640,39 @@ model Payment {
 
   @@unique([bookingId, idempotencyKey])
   @@index([bookingId, status])
+  @@index([provider, status, createdAt])
+  @@index([status, nextRetryAt])
   @@map("payments")
+}
+
+enum WebhookEventStatus {
+  PENDING
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+/// Append-only log of provider webhook deliveries. The unique provider/event
+/// pair makes duplicate deliveries harmless; the safe payload copy contains
+/// only identifiers and amounts, never payment credentials.
+model PaymentWebhookEvent {
+  id                String             @id @default(uuid()) @db.Uuid
+  provider          PaymentProvider    @default(RAZORPAY)
+  eventId           String             @map("event_id") @db.VarChar(160)
+  eventType         String             @map("event_type") @db.VarChar(80)
+  providerOrderId   String?            @map("provider_order_id") @db.VarChar(160)
+  providerPaymentId String?            @map("provider_payment_id") @db.VarChar(160)
+  status            WebhookEventStatus @default(PENDING)
+  attempts          Int                @default(0)
+  error             String?            @db.Text
+  payload           Json?
+  receivedAt        DateTime           @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt       DateTime?          @map("processed_at") @db.Timestamptz(3)
+
+  @@unique([provider, eventId])
+  @@index([status, receivedAt])
+  @@index([providerPaymentId])
+  @@map("payment_webhook_events")
 }
 
 /// Platform-controlled pricing. The platform share is the difference between
@@ -653,23 +697,38 @@ model PricingRule {
   @@map("pricing_rules")
 }
 
-/// A manual refund record created by an administrator. Mockoraa does not move
-/// money; this ledger records the amount a human refunded or intends to refund.
-model Refund {
-  id           String   @id @default(uuid()) @db.Uuid
-  bookingId    String   @map("booking_id") @db.Uuid
-  paymentId    String?  @map("payment_id") @db.Uuid
-  amount       Int
-  currency     String   @db.VarChar(3)
-  reason       String   @db.Text
-  recordedById String   @map("recorded_by_id") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  payment      Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
-  recordedBy   User     @relation("RefundRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+  REVERSED
+}
 
+/// Refund ledger. Administrators may still record an offline refund; Razorpay
+/// refunds written by the integration carry the provider refund ID and status
+/// until a webhook or reconciliation confirms the final state.
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  bookingId        String       @map("booking_id") @db.Uuid
+  paymentId        String?      @map("payment_id") @db.Uuid
+  amount           Int
+  currency         String       @db.VarChar(3)
+  reason           String       @db.Text
+  status           RefundStatus @default(PROCESSED)
+  providerRefundId String?      @unique @map("provider_refund_id") @db.VarChar(160)
+  idempotencyKey   String?      @map("idempotency_key") @db.VarChar(100)
+  processedAt      DateTime?    @map("processed_at") @db.Timestamptz(3)
+  recordedById     String       @map("recorded_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  booking          Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  payment          Payment?     @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  recordedBy       User         @relation("RefundRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, idempotencyKey])
   @@index([bookingId, createdAt])
   @@index([recordedById])
+  @@index([status, createdAt])
   @@map("refunds")
 }
 

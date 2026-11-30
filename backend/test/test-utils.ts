@@ -1,5 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { ExpressAdapter } from "@nestjs/platform-express";
 
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
@@ -10,7 +11,9 @@ export async function createTestApp(): Promise<INestApplication> {
     imports: [AppModule],
   }).compile();
 
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication(new ExpressAdapter(), {
+    rawBody: true,
+  });
   configureApp(app);
   await app.init();
 
@@ -18,6 +21,7 @@ export async function createTestApp(): Promise<INestApplication> {
 }
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
+  await prisma.paymentWebhookEvent.deleteMany();
   await prisma.notificationDelivery.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.notificationEvent.deleteMany();

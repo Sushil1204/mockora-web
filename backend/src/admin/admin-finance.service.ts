@@ -255,6 +255,8 @@ function toPaymentResponse(payment: PaymentRecord) {
     currency: payment.currency,
     paidAt: payment.paidAt?.toISOString() ?? null,
     failureReason: payment.failureReason,
+    needsReview: payment.needsReview,
+    reviewReason: payment.reviewReason,
     createdAt: payment.createdAt.toISOString(),
     booking: {
       id: payment.booking.id,
@@ -276,6 +278,9 @@ function toRefundResponse(refund: RefundRecord) {
     amount: refund.amount,
     currency: refund.currency,
     reason: refund.reason,
+    status: refund.status,
+    providerRefundId: refund.providerRefundId,
+    processedAt: refund.processedAt?.toISOString() ?? null,
     createdAt: refund.createdAt.toISOString(),
     payment: refund.payment
       ? {

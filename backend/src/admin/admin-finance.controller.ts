@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -13,6 +14,11 @@ import type { PublicUser } from "../auth/auth.types";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { RazorpayPaymentsService } from "../payments/razorpay-payments.service";
+import {
+  razorpayRefundSchema,
+  type RazorpayRefundInput,
+} from "../payments/payments.schemas";
 import { AdminFinanceService } from "./admin-finance.service";
 import {
   listAdminPaymentsQuerySchema,
@@ -28,7 +34,10 @@ import {
 @Controller("admin")
 @Roles("ADMIN")
 export class AdminFinanceController {
-  constructor(private readonly finance: AdminFinanceService) {}
+  constructor(
+    private readonly finance: AdminFinanceService,
+    private readonly razorpay: RazorpayPaymentsService,
+  ) {}
 
   @Get("payments")
   listPayments(
@@ -63,5 +72,17 @@ export class AdminFinanceController {
     input: MarkPayoutPaidInput,
   ) {
     return this.finance.markPayoutPaid(actor, payoutId, input);
+  }
+
+  @Post("payments/:paymentId/refund")
+  @HttpCode(201)
+  refundPayment(
+    @CurrentUser() actor: PublicUser,
+    @Param("paymentId", new ParseUUIDPipe()) paymentId: string,
+    @Body(new ZodValidationPipe(razorpayRefundSchema))
+    input: RazorpayRefundInput,
+    @Headers("idempotency-key") idempotencyKey?: string,
+  ) {
+    return this.razorpay.createRefund(actor, paymentId, input, idempotencyKey);
   }
 }

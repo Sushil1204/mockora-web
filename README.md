@@ -352,14 +352,38 @@ slot reservation, and records the confirmation in booking history. Repeating a
 successful result is idempotent and cannot confirm twice. Failure leaves the
 booking approved and the slot held until the payment deadline.
 
-Mock payment creation and results are disabled when `NODE_ENV=production`, and
-no live Razorpay integration exists. The UI labels the checkout as a simulation
-and states that no real money is collected. Payment and booking statuses remain
+Mock payment creation and results are disabled when `NODE_ENV=production` or
+`PAYMENT_PROVIDER` is not `mock`. The UI labels the checkout as a simulation and
+states that no real money is collected. Payment and booking statuses remain
 separate. Expiring a booking cancels any open payment attempt.
 
 `POST /bookings/:bookingId/payment-attempts` accepts an optional
 `Idempotency-Key` with the same format as booking creation. Keys are unique per
 booking and return the original attempt on retry.
+
+## Razorpay Payment API
+
+Set `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+and `RAZORPAY_WEBHOOK_SECRET` on the backend, plus the public
+`NEXT_PUBLIC_RAZORPAY_KEY_ID` on the frontend. The demo seed creates the
+30-minute price at **INR 1249** (expert payout INR 749, platform share INR 500).
+See `docs/payments/` for setup, lifecycle, webhook, and reconciliation details.
+
+| Method | Endpoint                              | Purpose                              |
+| ------ | ------------------------------------- | ------------------------------------ |
+| POST   | `/bookings/:bookingId/razorpay-order` | Create or reuse a Razorpay order     |
+| POST   | `/payments/razorpay/verify`           | Verify a Checkout response           |
+| GET    | `/bookings/:bookingId/payment-status` | Read authoritative payment status    |
+| POST   | `/payments/razorpay/webhook`          | Receive signed Razorpay webhooks     |
+| POST   | `/admin/payments/:paymentId/refund`   | Create an idempotent Razorpay refund |
+
+The backend calculates the amount from the booking snapshot; a client-supplied
+amount is ignored. Checkout and webhook signatures are verified with HMAC-SHA256
+and constant-time comparison. A captured payment confirms a still-payable
+booking exactly once, consumes its reservation, records history, and writes the
+notification outbox event in one transaction. Webhooks remain authoritative when
+the browser closes. Late, duplicate, or amount-mismatched captures are recorded
+as `SUCCEEDED` with `needsReview` instead of confirming the booking.
 
 ## Notification API
 
