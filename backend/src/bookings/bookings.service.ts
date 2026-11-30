@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 
 import { AppException } from "../common/errors/app.exception";
@@ -35,6 +36,9 @@ const bookingInclude = {
   reservation: {
     select: { id: true, status: true, expiresAt: true },
   },
+  interviewSession: {
+    select: { id: true, status: true },
+  },
   history: {
     orderBy: { createdAt: "asc" },
     select: {
@@ -64,6 +68,7 @@ export class BookingsService {
     private readonly prisma: PrismaService,
     private readonly availability: AvailabilityService,
     private readonly notifications: NotificationsService,
+    private readonly config: ConfigService,
   ) {}
 
   async createBooking(
@@ -410,6 +415,7 @@ export class BookingsService {
   /** Lazily closes overdue bookings even when no background worker has run. */
   async expireOverdueBookings(): Promise<number> {
     const now = new Date();
+    const interviewCutoff = this.interviewJoinCutoff(now);
     let expired = 0;
 
     while (true) {
@@ -423,6 +429,11 @@ export class BookingsService {
             {
               status: "APPROVED_PENDING_PAYMENT",
               paymentDeadline: { lte: now },
+            },
+            {
+              status: "CONFIRMED",
+              endsAt: { lte: interviewCutoff },
+              interviewSession: { is: null },
             },
           ],
         },
@@ -452,7 +463,7 @@ export class BookingsService {
             return 0;
           }
 
-          const reason = overdueReason(booking, now);
+          const reason = overdueReason(booking, now, interviewCutoff);
 
           if (!reason) {
             return 0;
@@ -473,6 +484,19 @@ export class BookingsService {
         return expired;
       }
     }
+  }
+
+  /**
+   * The interview join window stays open for a grace period after the
+   * scheduled end, so a paid booking only expires once that grace has passed.
+   */
+  private interviewJoinCutoff(now: Date): Date {
+    const graceMinutes = this.config.get<number>(
+      "INTERVIEW_JOIN_CLOSE_GRACE_MINUTES",
+      15,
+    );
+
+    return new Date(now.getTime() - graceMinutes * 60_000);
   }
 
   private async findByIdempotencyKey(
@@ -537,7 +561,11 @@ export class BookingsService {
   }
 }
 
-function overdueReason(booking: BookingRecord, now: Date): string | null {
+function overdueReason(
+  booking: BookingRecord,
+  now: Date,
+  interviewCutoff: Date,
+): string | null {
   if (
     booking.status === "PENDING_EXPERT_APPROVAL" &&
     booking.expertResponseDeadline <= now
@@ -551,6 +579,14 @@ function overdueReason(booking: BookingRecord, now: Date): string | null {
     booking.paymentDeadline <= now
   ) {
     return "The payment deadline passed.";
+  }
+
+  if (
+    booking.status === "CONFIRMED" &&
+    !booking.interviewSession &&
+    booking.endsAt <= interviewCutoff
+  ) {
+    return "The interview window closed without either participant joining.";
   }
 
   return null;

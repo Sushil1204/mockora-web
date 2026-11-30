@@ -391,4 +391,54 @@ describe("Interview sessions (e2e)", () => {
     expect(unknown.status).toBe(404);
     expect(unknown.body.error.code).toBe("BOOKING_NOT_FOUND");
   });
+
+  it("expires a paid booking when neither participant joins before the window closes", async () => {
+    const { candidate, bookingId } = await createConfirmedBooking();
+    const now = new Date();
+
+    await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        startsAt: new Date(now.getTime() - 45 * 60_000),
+        endsAt: new Date(now.getTime() - 5 * 60_000),
+      },
+    });
+
+    const withinGrace = await request(app.getHttpServer())
+      .get(`/api/v1/bookings/${bookingId}`)
+      .set("Cookie", candidate.cookie);
+    expect(withinGrace.status).toBe(200);
+    expect(withinGrace.body.booking.status).toBe("CONFIRMED");
+
+    await prisma.booking.update({
+      where: { id: bookingId },
+      data: { endsAt: new Date(now.getTime() - 20 * 60_000) },
+    });
+
+    const expired = await request(app.getHttpServer())
+      .get(`/api/v1/bookings/${bookingId}`)
+      .set("Cookie", candidate.cookie);
+    expect(expired.status).toBe(200);
+    expect(expired.body.booking.status).toBe("EXPIRED");
+    expect(expired.body.booking.history.at(-1)).toMatchObject({
+      fromStatus: "CONFIRMED",
+      toStatus: "EXPIRED",
+      reason: "The interview window closed without either participant joining.",
+    });
+    expect(
+      await prisma.notificationEvent.findUnique({
+        where: { dedupeKey: `booking-expired:${bookingId}` },
+      }),
+    ).toMatchObject({ type: "BOOKING_EXPIRED" });
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/bookings/${bookingId}`)
+      .set("Cookie", candidate.cookie)
+      .expect(200);
+    expect(
+      await prisma.bookingStatusHistory.count({
+        where: { bookingId, toStatus: "EXPIRED" },
+      }),
+    ).toBe(1);
+  });
 });

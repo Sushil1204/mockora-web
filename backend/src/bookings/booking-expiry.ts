@@ -5,11 +5,14 @@ import { enqueueNotificationEvent } from "../notifications/notification-events";
 const EXPIRABLE_STATUSES: BookingStatus[] = [
   "PENDING_EXPERT_APPROVAL",
   "APPROVED_PENDING_PAYMENT",
+  "CONFIRMED",
 ];
 
 /**
  * Expires a booking, releases its hold, and cancels any open payment attempts.
  * Uses a status-guarded update so a concurrent confirmation cannot be undone.
+ * Confirmed bookings are expirable when neither participant joined the
+ * interview before the join window closed.
  */
 export async function expireBookingWithinTransaction(
   tx: Prisma.TransactionClient,

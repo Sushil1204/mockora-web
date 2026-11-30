@@ -313,8 +313,10 @@ Experts have two hours to respond. Approval changes the booking to
 the booking. Declining changes it to `DECLINED`, records an optional reason, and
 releases the slot. Overdue pending approvals and unpaid approvals become
 `EXPIRED` lazily when bookings or availability are read; their reservations are
-released at the same time. Client clocks cannot extend a deadline, and actions
-on an expired request return `409 BOOKING_EXPIRED`. `GET /bookings` accepts
+released at the same time. Confirmed bookings are also expired once their
+interview join window closes without either participant joining. Client clocks
+cannot extend a deadline, and actions on an expired request return
+`409 BOOKING_EXPIRED`. `GET /bookings` accepts
 `as=candidate`, `as=expert`, or no `as` for both, plus `status`, `page`, and
 `limit` (maximum 50).
 
@@ -423,7 +425,9 @@ The first successful token request moves a confirmed booking to `IN_PROGRESS`
 and creates one `interview_sessions` row for the booking. Subsequent token
 requests, reconnects, and both participants share that session. A scheduler
 ends sessions after the scheduled end plus the close grace period and moves the
-booking to `COMPLETED_PENDING_FEEDBACK` for the feedback sprint.
+booking to `COMPLETED_PENDING_FEEDBACK` for the feedback sprint. A confirmed booking that
+neither participant joins is marked `EXPIRED` once the same grace period has
+elapsed; its slot and payment history are not changed.
 
 The join window is provisional: it opens 15 minutes before the scheduled start
 and closes 15 minutes after the scheduled end. Change
