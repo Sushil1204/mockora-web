@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -35,32 +34,6 @@ function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-// Marketplace browsing is public and identical for every visitor, so cached
-// results keep repeat views (and back/forward navigation) off the API.
-async function getExpertList(
-  query: string,
-): Promise<PublicExpertListResponse | null> {
-  "use cache";
-  cacheLife("minutes");
-
-  try {
-    return await apiRequest<PublicExpertListResponse>(`/experts?${query}`);
-  } catch {
-    return null;
-  }
-}
-
-async function getExpertFilters(): Promise<ExpertFilters | null> {
-  "use cache";
-  cacheLife("minutes");
-
-  try {
-    return await apiRequest<ExpertFilters>("/experts/filters");
-  } catch {
-    return null;
-  }
-}
-
 export default async function ExpertsPage({
   searchParams,
 }: {
@@ -72,10 +45,19 @@ export default async function ExpertsPage({
   const listQuery = buildExpertQuery(values, page);
   listQuery.set("limit", "12");
 
-  const [response, filters] = await Promise.all([
-    getExpertList(listQuery.toString()),
-    getExpertFilters(),
-  ]);
+  let response: PublicExpertListResponse | null = null;
+  let filters: ExpertFilters | null = null;
+
+  try {
+    [response, filters] = await Promise.all([
+      apiRequest<PublicExpertListResponse>(`/experts?${listQuery.toString()}`, {
+        cache: "no-store",
+      }),
+      apiRequest<ExpertFilters>("/experts/filters", { cache: "no-store" }),
+    ]);
+  } catch {
+    response = null;
+  }
 
   const hasActiveFilters = Boolean(
     values.q || expertFilterKeys.some((key) => values[key]),

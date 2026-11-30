@@ -133,15 +133,6 @@ original remains available for investigation.
       origin, which would double the latency of every page.
 - [ ] `TRUST_PROXY` is set when the API runs behind exactly one proxy such as
       a platform load balancer, and left `false` otherwise.
-- [ ] `SESSION_COOKIE_NAME` is identical on the API and the frontend, or unset
-      on both. The frontend reads it to skip session lookups for visitors with
-      no session cookie; if the two values differ, signed-in users are
-      treated as anonymous and lose access.
-- [ ] API latency was measured against the deployed URL, not just locally:
-      `PERF_BASE_URL=https://<backend>/api/v1 PERF_PATHS=/experts,/experts/filters,
-      /health/ready npm run perf:smoke` (add `PERF_COOKIE` for authenticated
-      paths). A p95 of seconds on an otherwise idle service points at cold
-      starts or a database in another region rather than application code.
 - [ ] Razorpay keys and webhook secret are set, and the production webhook is
       registered and signature-verified.
 - [ ] Stream call type has recording disabled.
