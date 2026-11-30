@@ -128,7 +128,9 @@ original remains available for investigation.
       through the frontend origin, point `NEXT_PUBLIC_API_URL` at that origin,
       and keep `SESSION_COOKIE_SAME_SITE=lax`. Browsers block third-party
       cookies outright, so `SameSite=None` alone does not fix Safari or
-      Chrome with third-party cookies disabled.
+      Chrome with third-party cookies disabled. Server-side renders reach
+      `API_PROXY_TARGET` directly so they do not loop back through the public
+      origin, which would double the latency of every page.
 - [ ] `TRUST_PROXY` is set when the API runs behind exactly one proxy such as
       a platform load balancer, and left `false` otherwise.
 - [ ] Razorpay keys and webhook secret are set, and the production webhook is
