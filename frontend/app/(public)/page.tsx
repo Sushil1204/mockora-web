@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 
 import { LandingPage } from "@/components/landing/landing-page";
 import { apiRequest } from "@/lib/api";
@@ -35,10 +36,15 @@ export const metadata: Metadata = {
 };
 
 async function getFeaturedExperts(): Promise<PublicExpert[]> {
+  // Cache the access so a slow API response cannot block the prerender of the
+  // static marketing shell; Next revalidates the entry in the background.
+  "use cache";
+  cacheLife("minutes");
+
   try {
     const response = await apiRequest<PublicExpertListResponse>(
       "/experts?limit=3",
-      { next: { revalidate: 300 } },
+      { signal: AbortSignal.timeout(15_000) },
     );
     return response.experts.slice(0, 3);
   } catch {
