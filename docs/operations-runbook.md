@@ -123,7 +123,14 @@ original remains available for investigation.
 - [ ] `SESSION_COOKIE_SAME_SITE` matches the topology: `none` when the
       frontend and API are on different sites (requires HTTPS), `lax` or
       `strict` when they share a site.
-- [ ] `TRUST_PROXY` matches the actual proxy topology.
+- [ ] Cross-site hosting is avoided where the browser can block the cookie at
+      all: set `API_PROXY_TARGET` on the frontend so `/api/v1/*` is proxied
+      through the frontend origin, point `NEXT_PUBLIC_API_URL` at that origin,
+      and keep `SESSION_COOKIE_SAME_SITE=lax`. Browsers block third-party
+      cookies outright, so `SameSite=None` alone does not fix Safari or
+      Chrome with third-party cookies disabled.
+- [ ] `TRUST_PROXY` is set when the API runs behind exactly one proxy such as
+      a platform load balancer, and left `false` otherwise.
 - [ ] Razorpay keys and webhook secret are set, and the production webhook is
       registered and signature-verified.
 - [ ] Stream call type has recording disabled.
